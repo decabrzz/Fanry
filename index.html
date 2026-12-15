@@ -1,54 +1,147 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StoryCraft — Citește și Creează Nuvele Interactive</title>
+    <title>Fanry — Читайте и создавайте интерактивные новеллы</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- Bara de navigare -->
-    <nav class="navbar">
-        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft</a>
-        
-        <div class="user-controls" id="nav-actions">
-            <!-- Se populează dinamic din home.js în funcție de starea de logare -->
-        </div>
-    </nav>
+    <nav class="navbar" id="main-navbar"></nav>
 
-    <main class="dashboard-container">
-        <!-- Banner principal -->
-        <header class="welcome-banner">
-            <div>
-                <h1>Explorează lumi interactive</h1>
-                <p>Citește nuvele create de comunitate sau scrie propria ta poveste cu alegeri.</p>
-            </div>
-            <button id="create-cta-btn" class="btn-primary" style="width: auto; padding: 12px 24px;">
-                ✍️ Creează o poveste
-            </button>
-        </header>
+    <header class="hero-section">
+        <div class="hero-banner-card">
+            <div class="hero-glow-orb hero-orb-pink"></div>
+            <div class="hero-glow-orb hero-orb-purple"></div>
 
-        <!-- Bară de căutare și filtre -->
-        <div class="filter-bar">
-            <input type="text" id="search-input" class="search-box" placeholder="🔍 Caută după titlu, autor sau cuvinte cheie...">
-            
-            <div class="genre-filters" id="genre-filters">
-                <button class="filter-chip active" data-genre="Toate">Toate</button>
-                <button class="filter-chip" data-genre="Romantism">💖 Romantism</button>
-                <button class="filter-chip" data-genre="Fantasy">🔮 Fantasy</button>
-                <button class="filter-chip" data-genre="Mister / Thriller">🕵️ Mister / Thriller</button>
-                <button class="filter-chip" data-genre="Dramă">🎭 Dramă</button>
+            <div class="hero-content-inner">
+                <span class="hero-eyebrow">✦ Твоя интерактивная вселенная</span>
+                <h1 class="hero-main-title">
+                    Проживи историю.<br>
+                    <span>Выбери свою судьбу.</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Открывай захватывающие визуальные новеллы от сообщества или воплоти в жизнь собственных персонажей и сюжетные повороты.
+                </p>
+                <div class="hero-cta-wrapper">
+                    <button id="create-cta-btn" class="btn-primary hero-btn">
+                        ✍️ Начать писать историю
+                    </button>
+                </div>
             </div>
         </div>
+    </header>
 
-        <!-- Grid-ul cu toate poveștile -->
-        <section>
-            <div id="public-stories-grid" class="grid-povesti">
-                <p class="empty-state">Se încarcă biblioteca de povești...</p>
+    <main class="library-container">
+        <!-- ПОИСК С ЛУПОЙ (СЛЕВА) И ФИЛЬТРАМИ (СПРАВА) -->
+        <div class="search-filter-wrapper">
+            <div class="search-bar-unified">
+                <span class="search-icon-left" aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </span>
+
+                <input type="text" id="search-input" placeholder="Поиск по названию, автору или ключевым словам...">
+
+                <button type="button" id="toggle-filter-btn" class="filter-icon-right" title="Фильтровать новеллы">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="6" x2="20" y2="6"></line>
+                        <line x1="7" y1="12" x2="17" y2="12"></line>
+                        <line x1="10" y1="18" x2="14" y2="18"></line>
+                    </svg>
+                    <span id="active-filter-dot" class="filter-active-dot" style="display: none;"></span>
+                </button>
             </div>
-        </section>
+
+            <!-- МИНИ-ПАНЕЛЬ ФИЛЬТРОВ -->
+            <div id="filter-dashboard-panel" class="filter-dashboard-panel" style="display: none;">
+                <div class="filter-panel-header">
+                    <span>🎛️ Фильтр новелл</span>
+                    <button type="button" id="clear-all-filters-btn" class="btn-clear-filters">✕ Сбросить все фильтры</button>
+                </div>
+
+                <div class="filter-group-block">
+                    <span class="filter-group-label">Жанр</span>
+                    <div class="filter-tags-row">
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Романтика">💖 Романтика</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Фэнтези">🔮 Фэнтези</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Мистика / Триллер">🕵️ Мистика / Триллер</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Драма">🎭 Драма</button>
+                    </div>
+                </div>
+
+                <div class="filter-group-block">
+                    <span class="filter-group-label">Статус и предпочтения</span>
+                    <div class="filter-tags-row">
+                        <button type="button" class="filter-tag-btn" data-filter-type="status" data-value="finished">✅ Завершена</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="status" data-value="unfinished">⏳ В процессе</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="liked" data-value="true">♥ Понравившиеся</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ДИНАМИЧЕСКИЙ КОНТЕЙНЕР РАЗДЕЛОВ -->
+        <div id="sections-feed-container">
+            <p class="empty-state">Загрузка библиотеки...</p>
+        </div>
     </main>
+
+    <!-- ПОЛНОЭКРАННОЕ ОКНО НОВЕЛЛЫ ПО НАЖАТИЮ НА "ЧИТАТЬ" -->
+    <div id="novel-detail-overlay" class="novel-detail-fullscreen" style="display: none;">
+        <div class="novel-detail-backdrop"></div>
+
+        <div class="novel-detail-top">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" id="close-detail-overlay" class="rc-heart-btn" title="Назад к списку">✕</button>
+                <button type="button" id="detail-heart-btn" class="rc-heart-btn" title="Добавить в избранное">♡</button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span id="detail-status-badge" class="novel-status-badge status-unfinished">Не завершена</span>
+                <div id="detail-progress-pill" class="rc-progress-pill">▷ 0%</div>
+            </div>
+        </div>
+
+        <div class="novel-detail-bottom">
+            <div class="novel-detail-info">
+                <span id="detail-chapter-info" class="rc-chapter-indicator">Глава 1/1 • Жанр</span>
+                <h1 id="detail-title" class="novel-detail-title">Название новеллы</h1>
+                <p id="detail-author" class="novel-detail-author">от Автора</p>
+                <div class="novel-detail-desc-scroll">
+                    <p id="detail-description" class="novel-detail-desc-full">Полное описание новеллы...</p>
+                </div>
+            </div>
+
+            <div class="rc-card-actions" style="margin-top: 16px;">
+                <button type="button" id="detail-action-btn" class="rc-play-btn">▶ Начать</button>
+                <button type="button" id="detail-restart-btn" class="rc-restart-icon-btn" title="Параметры перезапуска">↺</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПЕРЕЗАПУСКА -->
+    <div id="restart-modal" class="mini-modal-backdrop" style="display: none;">
+        <div class="mini-modal-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <h3 style="font-size: 1.1rem; color: #ffffff;">↺ Начать заново</h3>
+                <button type="button" id="close-restart-modal" class="btn-del-asset" style="font-size: 1.2rem;">✕</button>
+            </div>
+            <p id="restart-modal-subtitle" class="empty-state" style="margin-bottom: 16px;">Выберите, откуда вы хотите начать историю заново:</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button type="button" id="btn-restart-last-chapter" class="btn-primary" style="background: #252538; border: 1px solid #ff4d8d;">
+                    📖 Перепройти только последнюю главу
+                </button>
+                <button type="button" id="btn-restart-whole-story" class="btn-primary">
+                    🔄 Начать всю новеллу с самого начала
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script type="module" src="home.js"></script>
 </body>

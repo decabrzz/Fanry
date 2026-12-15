@@ -4,18 +4,41 @@ import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-
 const params = new URLSearchParams(window.location.search);
 const storyId = params.get("id");
 const forceRestart = params.get("restart") === "1";
+const restartChapterParam = parseInt(params.get("restartChapter")) || 0;
 
 const screenEl = document.getElementById("reader-screen");
-const titleHeaderEl = document.getElementById("player-story-title");
-const sceneNameEl = document.getElementById("hud-scene-name");
+const topTapZone = document.getElementById("top-tap-zone");
+const topBarEl = document.getElementById("reader-top-bar");
+const openHamburgerBtn = document.getElementById("open-hamburger-btn");
+const closeHamburgerBtn = document.getElementById("close-hamburger-btn");
+const infoDrawerEl = document.getElementById("novel-info-drawer");
+
+const infoGenreEl = document.getElementById("info-genre");
+const infoTitleEl = document.getElementById("info-title");
+const infoAuthorEl = document.getElementById("info-author");
+const infoDescEl = document.getElementById("info-description");
+const infoProgressEl = document.getElementById("info-progress");
+const infoTotalScenesEl = document.getElementById("info-total-scenes");
+const drawerContinueBtn = document.getElementById("drawer-continue-btn");
+const drawerRestartBtn = document.getElementById("drawer-restart-btn");
+
 const charStageEl = document.getElementById("reader-char-stage");
 const charImgEl = document.getElementById("reader-char-img");
-const choicesContainerEl = document.getElementById("reader-choices");
 const dialogBoxEl = document.getElementById("reader-dialog-box");
 const speakerEl = document.getElementById("reader-speaker");
 const textEl = document.getElementById("reader-text");
-const nextHintEl = document.getElementById("reader-next-hint");
-const restartBtn = document.getElementById("restart-story-btn");
+
+const choiceStageWrapper = document.getElementById("choice-stage-wrapper");
+const choiceQuestionBox = document.getElementById("choice-question-box");
+const choiceQuestionText = document.getElementById("choice-question-text");
+const choicesContainerEl = document.getElementById("reader-choices");
+
+const chapterEndScreen = document.getElementById("chapter-end-screen");
+const endGenreBadge = document.getElementById("end-genre-badge");
+const endNovelTitle = document.getElementById("end-novel-title");
+const endNovelAuthor = document.getElementById("end-novel-author");
+const endChaptersCount = document.getElementById("end-chapters-count");
+const btnNextChapter = document.getElementById("btn-next-chapter");
 
 const DEFAULT_DESIGN = {
     shape: "parchment",
@@ -28,9 +51,92 @@ const DEFAULT_DESIGN = {
 let storyData = null;
 let currentSceneIdx = 0;
 let currentStepIdx = 0;
-let esteLaFinal = false;
+let esteLaFinalDeCapitol = false;
+let nextChapterSceneIdx = -1;
+let hideTopBarTimer = null;
 
 const STORAGE_KEY = `storycraft_progress_${storyId}`;
+
+function traduceGen(genRaw) {
+    const map = {
+        "Romantism": "Романтика",
+        "Fantasy": "Фэнтези",
+        "Mister / Thriller": "Мистика / Триллер",
+        "Dramă": "Драма"
+    };
+    return map[genRaw] || genRaw || "Новелла";
+}
+
+function arataBaraSus() {
+    if (!topBarEl) return;
+    topBarEl.classList.add("visible");
+    clearTimeout(hideTopBarTimer);
+    hideTopBarTimer = setTimeout(() => {
+        if (infoDrawerEl && !infoDrawerEl.classList.contains("open")) {
+            topBarEl.classList.remove("visible");
+        }
+    }, 4000);
+}
+
+if (topTapZone) {
+    topTapZone.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (topBarEl.classList.contains("visible")) {
+            topBarEl.classList.remove("visible");
+        } else {
+            arataBaraSus();
+        }
+    });
+}
+
+if (openHamburgerBtn) {
+    openHamburgerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        actualizeazaDateDrawer();
+        infoDrawerEl.classList.add("open");
+    });
+}
+
+if (closeHamburgerBtn) {
+    closeHamburgerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        infoDrawerEl.classList.remove("open");
+        topBarEl.classList.remove("visible");
+    });
+}
+
+if (drawerContinueBtn) {
+    drawerContinueBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        infoDrawerEl.classList.remove("open");
+        topBarEl.classList.remove("visible");
+    });
+}
+
+if (drawerRestartBtn) {
+    drawerRestartBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (confirm("Сбросить прогресс и начать историю с самого начала?")) {
+            infoDrawerEl.classList.remove("open");
+            topBarEl.classList.remove("visible");
+            reiaDeLaInceput();
+        }
+    });
+}
+
+function actualizeazaDateDrawer() {
+    if (!storyData) return;
+    const scenaCurenta = storyData.scenes?.[currentSceneIdx];
+    const capCurent = scenaCurenta?.chapter || 1;
+    const totalCap = storyData.totalChapters || 1;
+
+    if (infoGenreEl) infoGenreEl.innerText = traduceGen(storyData.genre);
+    if (infoTitleEl) infoTitleEl.innerText = storyData.title || "Без названия";
+    if (infoAuthorEl) infoAuthorEl.innerText = `от ${storyData.authorName || "Неизвестного автора"}`;
+    if (infoDescEl) infoDescEl.innerText = storyData.description || "Без описания.";
+    if (infoProgressEl) infoProgressEl.innerText = `Гл. ${capCurent}/${totalCap} • Сцена ${currentSceneIdx + 1}`;
+    if (infoTotalScenesEl) infoTotalScenesEl.innerText = storyData.scenes?.length || 0;
+}
 
 function hexToRgba(hex, opacityPercent) {
     const r = parseInt(hex.slice(1, 3), 16);
@@ -41,20 +147,32 @@ function hexToRgba(hex, opacityPercent) {
 
 function aplicaDesignNuvela(design) {
     const d = { ...DEFAULT_DESIGN, ...(design || {}) };
-    dialogBoxEl.style.backgroundColor = hexToRgba(d.boxColor, d.opacity);
+    const bgRgba = hexToRgba(d.boxColor, d.opacity);
+
+    dialogBoxEl.style.backgroundColor = bgRgba;
     textEl.style.color = d.textColor;
     speakerEl.style.backgroundColor = d.badgeColor;
 
+    choiceQuestionBox.style.backgroundColor = bgRgba;
+    choiceQuestionText.style.color = d.textColor;
+
     dialogBoxEl.classList.remove("shape-parchment", "shape-rounded", "shape-pill");
     dialogBoxEl.classList.add(`shape-${d.shape}`);
+
+    choiceQuestionBox.classList.remove("shape-parchment", "shape-rounded", "shape-pill");
+    choiceQuestionBox.classList.add(`shape-${d.shape}`);
 }
 
-function salveazaProgres() {
+function salveazaProgres(capitolFinalizat = 0) {
     if (!storyId) return;
+    const totalCap = Math.max(1, Number(storyData?.totalChapters) || 1);
+    const esteTotulTerminat = capitolFinalizat >= totalCap && nextChapterSceneIdx === -1;
+
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
         sceneIdx: currentSceneIdx,
         stepIdx: currentStepIdx,
-        finished: esteLaFinal,
+        completedChapters: capitolFinalizat,
+        finished: esteTotulTerminat,
         updatedAt: Date.now()
     }));
 }
@@ -62,13 +180,13 @@ function salveazaProgres() {
 function incarcaProgresSalvat() {
     if (!storyId || forceRestart) {
         localStorage.removeItem(STORAGE_KEY);
-        return { sceneIdx: 0, stepIdx: 0, finished: false };
+        return { sceneIdx: 0, stepIdx: 0, completedChapters: 0, finished: false };
     }
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : { sceneIdx: 0, stepIdx: 0, finished: false };
+        return raw ? JSON.parse(raw) : { sceneIdx: 0, stepIdx: 0, completedChapters: 0, finished: false };
     } catch {
-        return { sceneIdx: 0, stepIdx: 0, finished: false };
+        return { sceneIdx: 0, stepIdx: 0, completedChapters: 0, finished: false };
     }
 }
 
@@ -80,7 +198,7 @@ function normalizeazaPoveste(raw) {
         if (Array.isArray(sc.steps)) return sc;
 
         const steps = [];
-        const esteNarator = !sc.speaker || sc.speaker.toLowerCase() === "narator";
+        const esteNarator = !sc.speaker || sc.speaker.toLowerCase() === "narator" || sc.speaker.toLowerCase() === "автор";
         steps.push({
             id: `legacy_${sIdx}_1`,
             type: esteNarator ? "narrator" : "dialog",
@@ -95,7 +213,7 @@ function normalizeazaPoveste(raw) {
             steps.push({
                 id: `legacy_${sIdx}_2`,
                 type: "choice",
-                text: "Ce alegi să faci?",
+                text: "Что ты выберешь?",
                 choices: sc.choices.map(c => ({
                     text: typeof c === "string" ? c : c.text,
                     nextStepId: ""
@@ -105,7 +223,8 @@ function normalizeazaPoveste(raw) {
 
         return {
             id: sc.id || `sc_${sIdx}`,
-            name: sc.name || `Scena ${sIdx + 1}`,
+            chapter: sc.chapter || 1,
+            name: sc.name || `Сцена ${sIdx + 1}`,
             backgroundId: sc.backgroundId || "",
             protagonistId: sc.protagonistId || "",
             steps
@@ -117,61 +236,76 @@ function normalizeazaPoveste(raw) {
 
 async function initPlayer() {
     if (!storyId) {
-        textEl.innerText = "Lipsește ID-ul poveștii. Întoarce-te în bibliotecă.";
+        textEl.innerText = "Отсутствует ID истории. Нажмите вверху, чтобы вернуться в библиотеку.";
+        arataBaraSus();
         return;
     }
 
     try {
         const docSnap = await getDoc(doc(db, "stories", storyId));
         if (!docSnap.exists()) {
-            textEl.innerText = "Această poveste nu a fost găsită.";
+            textEl.innerText = "Эта история не найдена.";
+            arataBaraSus();
             return;
         }
 
         storyData = normalizeazaPoveste(docSnap.data());
-        titleHeaderEl.innerText = `${storyData.title} • de ${storyData.authorName}`;
         aplicaDesignNuvela(storyData.design);
+        actualizeazaDateDrawer();
 
         if (!storyData.scenes || storyData.scenes.length === 0) {
-            textEl.innerText = "Această poveste nu are încă scene scrise.";
+            textEl.innerText = "В этой истории пока нет написанных сцен.";
+            arataBaraSus();
             return;
         }
 
-        const saved = incarcaProgresSalvat();
-        if (saved.finished) {
-            currentSceneIdx = 0;
+        if (restartChapterParam > 0) {
+            const idxScenaCapitol = storyData.scenes.findIndex(sc => (Number(sc.chapter) || 1) === restartChapterParam);
+            currentSceneIdx = idxScenaCapitol !== -1 ? idxScenaCapitol : 0;
             currentStepIdx = 0;
-            esteLaFinal = false;
+            esteLaFinalDeCapitol = false;
+            salveazaProgres(Math.max(0, restartChapterParam - 1));
         } else {
-            currentSceneIdx = Math.min(saved.sceneIdx || 0, storyData.scenes.length - 1);
-            const maxSteps = storyData.scenes[currentSceneIdx]?.steps?.length || 1;
-            currentStepIdx = Math.min(saved.stepIdx || 0, maxSteps - 1);
+            const saved = incarcaProgresSalvat();
+            if (saved.finished) {
+                currentSceneIdx = 0;
+                currentStepIdx = 0;
+                esteLaFinalDeCapitol = false;
+            } else {
+                currentSceneIdx = Math.min(saved.sceneIdx || 0, storyData.scenes.length - 1);
+                const maxSteps = storyData.scenes[currentSceneIdx]?.steps?.length || 1;
+                currentStepIdx = Math.min(saved.stepIdx || 0, maxSteps - 1);
+            }
         }
 
         randeazaPasCurent();
     } catch (err) {
         console.error(err);
-        textEl.innerText = "Eroare la încărcarea poveștii: " + err.message;
+        textEl.innerText = "Ошибка загрузки истории: " + err.message;
+        arataBaraSus();
     }
 }
 
 function randeazaPasCurent() {
+    if (!storyData || !storyData.scenes) return;
+
     const scena = storyData.scenes[currentSceneIdx];
     if (!scena || !scena.steps || scena.steps.length === 0) {
-        afiseazaEcranFinal();
+        afiseazaEcranFinalCapitol();
         return;
     }
 
     const pas = scena.steps[currentStepIdx];
     if (!pas) {
-        afiseazaEcranFinal();
+        afiseazaEcranFinalCapitol();
         return;
     }
 
-    esteLaFinal = false;
-    salveazaProgres();
+    esteLaFinalDeCapitol = false;
+    chapterEndScreen.style.display = "none";
 
-    sceneNameEl.innerText = scena.name || `Scena ${currentSceneIdx + 1}`;
+    const capCurent = Number(scena.chapter) || 1;
+    salveazaProgres(Math.max(0, capCurent - 1));
 
     const bgObj = storyData.backgrounds.find(b => b.id === scena.backgroundId);
     const bgVal = bgObj?.image || "linear-gradient(180deg, #1e1b4b, #311042)";
@@ -183,21 +317,22 @@ function randeazaPasCurent() {
     }
 
     choicesContainerEl.innerHTML = "";
+    choiceStageWrapper.style.display = "none";
+    dialogBoxEl.style.display = "none";
     charImgEl.style.display = "none";
     speakerEl.style.display = "none";
-    dialogBoxEl.classList.remove("narrator-mode", "side-left", "side-right", "side-center");
+
+    dialogBoxEl.classList.remove("narrator-center-mode", "side-left", "side-right", "side-center");
     charStageEl.classList.remove("char-left", "char-right");
 
     if (pas.type === "narrator") {
-        dialogBoxEl.classList.add("narrator-mode", "side-center");
+        dialogBoxEl.style.display = "block";
+        dialogBoxEl.classList.add("narrator-center-mode");
         textEl.innerText = pas.text || "...";
-        nextHintEl.style.display = "block";
-        nextHintEl.innerText = "Apasă pentru a continua ▾";
     } else if (pas.type === "dialog") {
+        dialogBoxEl.style.display = "block";
         const pers = storyData.characters.find(c => c.id === pas.characterId);
-        const numeVorbitor = pers ? pers.name : (pas.legacySpeakerName || "Personaj");
-
-        // Verificăm dacă vorbitorul este Protagonistul ales pentru această scenă
+        const numeVorbitor = pers ? pers.name : (pas.legacySpeakerName || "Персонаж");
         const esteProtagonist = scena.protagonistId && pas.characterId === scena.protagonistId;
 
         if (esteProtagonist) {
@@ -217,12 +352,9 @@ function randeazaPasCurent() {
         }
 
         textEl.innerText = pas.text || "...";
-        nextHintEl.style.display = "block";
-        nextHintEl.innerText = "Apasă pentru a continua ▾";
     } else if (pas.type === "choice") {
-        dialogBoxEl.classList.add("narrator-mode", "side-center");
-        textEl.innerText = pas.text || "Alege ce faci mai departe:";
-        nextHintEl.style.display = "none";
+        choiceStageWrapper.style.display = "flex";
+        choiceQuestionText.innerText = pas.text || "Выбери действие:";
 
         (pas.choices || []).forEach(varianta => {
             const btn = document.createElement("button");
@@ -238,8 +370,13 @@ function randeazaPasCurent() {
 }
 
 function navigheazaCatre(targetStepId) {
+    if (!storyData || !storyData.scenes) return;
+
+    const scenaCurenta = storyData.scenes[currentSceneIdx];
+    const capitolCurent = Number(scenaCurenta?.chapter) || 1;
+
     if (targetStepId === "END") {
-        afiseazaEcranFinal();
+        afiseazaEcranFinalCapitol();
         return;
     }
 
@@ -248,76 +385,121 @@ function navigheazaCatre(targetStepId) {
             const steps = storyData.scenes[sIdx].steps || [];
             const pIdx = steps.findIndex(st => st.id === targetStepId);
             if (pIdx !== -1) {
+                const capitolDestinatie = Number(storyData.scenes[sIdx].chapter) || 1;
                 currentSceneIdx = sIdx;
                 currentStepIdx = pIdx;
-                randeazaPasCurent();
+
+                if (capitolDestinatie > capitolCurent) {
+                    afiseazaEcranFinalCapitol(capitolCurent, sIdx);
+                } else {
+                    randeazaPasCurent();
+                }
                 return;
             }
         }
     }
 
-    const scenaCurenta = storyData.scenes[currentSceneIdx];
     if (currentStepIdx + 1 < scenaCurenta.steps.length) {
         currentStepIdx++;
         randeazaPasCurent();
     } else if (currentSceneIdx + 1 < storyData.scenes.length) {
-        currentSceneIdx++;
-        currentStepIdx = 0;
-        randeazaPasCurent();
+        const urmatoareaScena = storyData.scenes[currentSceneIdx + 1];
+        const capitolUrmator = Number(urmatoareaScena.chapter) || 1;
+
+        if (capitolUrmator > capitolCurent) {
+            afiseazaEcranFinalCapitol(capitolCurent, currentSceneIdx + 1);
+        } else {
+            currentSceneIdx++;
+            currentStepIdx = 0;
+            randeazaPasCurent();
+        }
     } else {
-        afiseazaEcranFinal();
+        afiseazaEcranFinalCapitol(capitolCurent, -1);
     }
 }
 
-function afiseazaEcranFinal() {
-    esteLaFinal = true;
-    salveazaProgres();
+function afiseazaEcranFinalCapitol(capitolTerminat = null, idxScenaUrmatorCapitol = null) {
+    esteLaFinalDeCapitol = true;
+
+    const scenaCurenta = storyData.scenes[currentSceneIdx];
+    const capTrecut = capitolTerminat || (Number(scenaCurenta?.chapter) || 1);
+    const totalCap = Math.max(1, Number(storyData.totalChapters) || 1);
+
+    if (idxScenaUrmatorCapitol !== null) {
+        nextChapterSceneIdx = idxScenaUrmatorCapitol;
+    } else {
+        nextChapterSceneIdx = storyData.scenes.findIndex((sc, idx) => idx > currentSceneIdx && (Number(sc.chapter) || 1) > capTrecut);
+    }
+
+    if (nextChapterSceneIdx !== -1) {
+        currentSceneIdx = nextChapterSceneIdx;
+        currentStepIdx = 0;
+        salveazaProgres(capTrecut);
+    } else {
+        salveazaProgres(capTrecut);
+    }
 
     charImgEl.style.display = "none";
     speakerEl.style.display = "none";
-    choicesContainerEl.innerHTML = "";
-    dialogBoxEl.classList.remove("side-left", "side-right");
-    dialogBoxEl.classList.add("narrator-mode", "side-center");
-    textEl.innerText = "✨ Ai ajuns la finalul acestei nuvele! Poți reveni în bibliotecă sau poți relua povestea pentru a explora alte alegeri.";
-    nextHintEl.style.display = "block";
-    nextHintEl.innerText = "Apasă pentru a te întoarce în Bibliotecă";
+    dialogBoxEl.style.display = "none";
+    choiceStageWrapper.style.display = "none";
 
-    const btnReplay = document.createElement("button");
-    btnReplay.className = "btn-alegere";
-    btnReplay.innerText = "↺ Joacă din nou (alte alegeri)";
-    btnReplay.addEventListener("click", (e) => {
+    if (storyData.coverImage) {
+        chapterEndScreen.style.backgroundImage = `url('${storyData.coverImage}')`;
+    } else {
+        chapterEndScreen.style.background = "linear-gradient(135deg, #2b1055 0%, #6b1d5c 50%, #161622 100%)";
+    }
+
+    endGenreBadge.innerText = traduceGen(storyData.genre);
+    endNovelTitle.innerText = storyData.title || "Без названия";
+    endNovelAuthor.innerText = `от ${storyData.authorName || "Автора"}`;
+    endChaptersCount.innerText = `${Math.min(capTrecut, totalCap)} / ${totalCap} глав`;
+
+    if (nextChapterSceneIdx !== -1) {
+        btnNextChapter.style.display = "block";
+        const nrCapUrmator = Number(storyData.scenes[nextChapterSceneIdx].chapter) || (capTrecut + 1);
+        btnNextChapter.innerText = `▶ Следующая глава (Глава ${nrCapUrmator})`;
+        btnNextChapter.disabled = false;
+    } else {
+        btnNextChapter.style.display = "none";
+    }
+
+    chapterEndScreen.style.display = "flex";
+}
+
+if (btnNextChapter) {
+    btnNextChapter.addEventListener("click", (e) => {
         e.stopPropagation();
-        reiaDeLaInceput();
+        if (nextChapterSceneIdx !== -1) {
+            currentSceneIdx = nextChapterSceneIdx;
+            currentStepIdx = 0;
+            esteLaFinalDeCapitol = false;
+            randeazaPasCurent();
+        }
     });
-    choicesContainerEl.appendChild(btnReplay);
 }
 
 function reiaDeLaInceput() {
     localStorage.removeItem(STORAGE_KEY);
     currentSceneIdx = 0;
     currentStepIdx = 0;
-    esteLaFinal = false;
+    esteLaFinalDeCapitol = false;
     randeazaPasCurent();
 }
 
-dialogBoxEl.addEventListener("click", () => {
-    if (!storyData) return;
+if (screenEl) {
+    screenEl.addEventListener("click", (e) => {
+        if (!storyData || !storyData.scenes) return;
 
-    if (esteLaFinal) {
-        window.location.href = "index.html";
-        return;
-    }
+        if (infoDrawerEl && infoDrawerEl.classList.contains("open")) return;
+        if (esteLaFinalDeCapitol) return;
+        if (e.target.closest("#top-tap-zone") || e.target.closest("#reader-top-bar")) return;
 
-    const pas = storyData.scenes[currentSceneIdx]?.steps[currentStepIdx];
-    if (!pas || pas.type === "choice") return;
+        const pas = storyData.scenes[currentSceneIdx]?.steps?.[currentStepIdx];
+        if (!pas || pas.type === "choice") return;
 
-    navigheazaCatre(pas.nextStepId);
-});
-
-restartBtn.addEventListener("click", () => {
-    if (confirm("Vrei să resetezi progresul și să începi povestea de la prima scenă?")) {
-        reiaDeLaInceput();
-    }
-});
+        navigheazaCatre(pas.nextStepId);
+    });
+}
 
 initPlayer();

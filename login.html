@@ -1,54 +1,51 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StoryCraft — Autentificare</title>
+    <title>Fanry — Вход и регистрация</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="auth-body">
 
-    <div class="auth-card">
+    <div class="auth-container">
         <div class="auth-header">
-            <span class="brand-badge">✨ StoryCraft</span>
-            <h1 id="auth-title">Bine ai revenit</h1>
-            <p id="auth-subtitle">Conectează-te pentru a citi sau a crea povești interactive.</p>
+            <a href="index.html" class="brand-badge" style="text-decoration: none;">Fanry</a>
+            <h1 id="auth-title">С возвращением</h1>
+            <p id="auth-subtitle">Войдите, чтобы создавать и публиковать свои визуальные новеллы.</p>
         </div>
 
-        <!-- Tab-uri Login / Register -->
         <div class="auth-tabs">
-            <button id="tab-login" class="tab-btn active" type="button">Autentificare</button>
-            <button id="tab-register" class="tab-btn" type="button">Cont Nou</button>
+            <button id="tab-login" class="tab-btn active" type="button">Вход</button>
+            <button id="tab-register" class="tab-btn" type="button">Регистрация</button>
         </div>
 
-        <!-- Formular Email & Parolă -->
         <form id="auth-form">
             <div class="input-group" id="group-username" style="display: none;">
-                <label for="username">Nume de autor</label>
-                <input type="text" id="username" placeholder="Ex: Elena">
+                <label for="username">Имя автора (псевдоним)</label>
+                <input type="text" id="username" placeholder="Например: Великий Создатель">
             </div>
 
             <div class="input-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" placeholder="nume@exemplu.com" required>
+                <label for="email">Электронная почта</label>
+                <input type="email" id="email" required placeholder="author@fanry.com">
             </div>
 
             <div class="input-group">
-                <label for="password">Parolă</label>
-                <input type="password" id="password" placeholder="Minim 6 caractere" required>
+                <label for="password">Пароль</label>
+                <input type="password" id="password" required placeholder="Минимум 6 символов">
             </div>
- 
+
             <p id="auth-error" class="error-msg"></p>
 
-            <button type="submit" id="submit-btn" class="btn-primary">Intră în cont</button>
+            <button type="submit" id="submit-btn" class="btn-primary">Войти в аккаунт</button>
         </form>
 
-        <div class="divider"><span>sau</span></div>
+        <div class="divider"><span>или</span></div>
 
-        <!-- Autentificare cu Google -->
-        <button id="google-btn" type="button" class="btn-google">
+        <button type="button" id="google-btn" class="btn-google">
             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
-            Continuă cu Google
+            Продолжить с Google
         </button>
     </div>
 

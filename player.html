@@ -1,48 +1,111 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StoryCraft — Cititor Nuvelă</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fanry — Чтение новеллы</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="player-body">
+<body class="player-fullscreen-body">
 
-    <nav class="navbar">
-        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft</a>
-        <div class="user-controls">
-            <span id="player-story-title" class="scene-count" style="font-size: 0.9rem; color: #f3f4f6;">Se încarcă...</span>
-            <a href="index.html" class="btn-logout" style="text-decoration: none;">← Bibliotecă</a>
+    <main class="reader-stage" id="reader-screen">
+        
+        <div class="top-tap-zone" id="top-tap-zone" title="Нажмите для меню"></div>
+
+        <header class="reader-overlay-header" id="reader-top-bar">
+            <a href="index.html" class="reader-icon-btn" title="На главную (Библиотека)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/>
+                </svg>
+            </a>
+
+            <button type="button" id="open-hamburger-btn" class="reader-icon-btn" title="О новелле">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                    <line x1="4" y1="6" x2="20" y2="6" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="12" y1="18" x2="20" y2="18" />
+                </svg>
+            </button>
+        </header>
+
+        <div class="personaj-container" id="reader-char-stage">
+            <img id="reader-char-img" src="" alt="Персонаж" style="display: none;">
         </div>
-    </nav>
 
-    <main class="reader-wrapper">
-        <div class="telefon-container" id="reader-screen">
-            
-            <!-- HUD Sus -->
-            <div class="hud-top">
-                <span class="scene-location-badge" id="hud-scene-name">Scena 1</span>
-                <button type="button" id="restart-story-btn" class="btn-iesire" title="Reia povestea de la început">
-                    ↺ De la început
+        <div class="choice-stage-wrapper" id="choice-stage-wrapper" style="display: none;">
+            <div class="rc-dialog-box shape-parchment choice-question-box" id="choice-question-box">
+                <p class="rc-dialog-text" id="choice-question-text">Что ты выберешь?</p>
+            </div>
+            <div id="reader-choices" class="alegeri-container-below"></div>
+        </div>
+
+        <div class="rc-dialog-box shape-parchment side-center" id="reader-dialog-box">
+            <div class="rc-speaker-tag" id="reader-speaker" style="display: none;">Имя</div>
+            <p class="rc-dialog-text" id="reader-text">Загрузка истории...</p>
+        </div>
+
+        <!-- ЭКРАН ЗАВЕРШЕНИЯ ГЛАВЫ -->
+        <section class="chapter-end-screen" id="chapter-end-screen" style="display: none;">
+            <div class="chapter-end-overlay"></div>
+            <div class="chapter-end-card">
+                <span class="genre-pill" id="end-genre-badge">Новелла</span>
+                <h1 class="end-novel-title" id="end-novel-title">Название новеллы</h1>
+                <p class="end-novel-author" id="end-novel-author">от Автора</p>
+
+                <div class="end-chapters-progress-box">
+                    <span class="stat-label">Пройдено глав</span>
+                    <strong id="end-chapters-count">1 / 1 глав</strong>
+                </div>
+
+                <div class="end-actions-group">
+                    <button type="button" id="btn-next-chapter" class="btn-primary">
+                        ▶ Следующая глава
+                    </button>
+                    <a href="index.html" class="btn-logout" style="width: 100%; padding: 13px; text-align: center; text-decoration: none; display: block;">
+                        🏠 Главная страница
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- БОКОВАЯ ПАНЕЛЬ ИНФОРМАЦИИ О НОВЕЛЛЕ -->
+        <aside class="novel-info-drawer" id="novel-info-drawer">
+            <div class="drawer-top">
+                <span class="brand-badge">Fanry</span>
+                <button type="button" id="close-hamburger-btn" class="reader-icon-btn" title="Закрыть">
+                    ✕
                 </button>
             </div>
 
-            <!-- Personajul (se poziționează automat stânga sau dreapta) -->
-            <div class="personaj-container" id="reader-char-stage">
-                <img id="reader-char-img" src="" alt="Personaj" style="display: none;">
+            <div class="drawer-content">
+                <span id="info-genre" class="genre-pill">Жанр</span>
+                <h1 id="info-title" class="drawer-title">Название новеллы</h1>
+                <p id="info-author" class="drawer-author">от Автора</p>
+
+                <div class="drawer-divider"></div>
+
+                <h3>Описание</h3>
+                <p id="info-description" class="drawer-desc">Описание истории...</p>
+
+                <div class="drawer-stats-box">
+                    <div>
+                        <span class="stat-label">Текущий прогресс</span>
+                        <strong id="info-progress">Гл. 1/1 • Сцена 1</strong>
+                    </div>
+                    <div>
+                        <span class="stat-label">Всего сцен</span>
+                        <strong id="info-total-scenes">1</strong>
+                    </div>
+                </div>
             </div>
 
-            <!-- Zona de alegeri -->
-            <div id="reader-choices" class="alegeri-container"></div>
-
-            <!-- Caseta de dialog personalizabilă -->
-            <div class="rc-dialog-box shape-parchment side-center" id="reader-dialog-box">
-                <div class="rc-speaker-tag" id="reader-speaker" style="display: none;">Nume</div>
-                <p class="rc-dialog-text" id="reader-text">Se încarcă povestea...</p>
-                <span class="indicator-continua" id="reader-next-hint">Apasă pentru a continua ▾</span>
+            <div class="drawer-actions">
+                <button type="button" id="drawer-continue-btn" class="btn-primary">▶ Продолжить чтение</button>
+                <button type="button" id="drawer-restart-btn" class="btn-logout" style="width: 100%; padding: 12px;">↺ Начать историю заново</button>
+                <a href="index.html" class="btn-logout" style="width: 100%; padding: 12px; text-align: center; text-decoration: none; display: block;">🏠 Вернуться в библиотеку</a>
             </div>
+        </aside>
 
-        </div>
     </main>
 
     <script type="module" src="player.js"></script>

@@ -1,155 +1,192 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StoryCraft — Studio Creație & Editare</title>
+    <title>Fanry — Студия создания и редактирования</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <nav class="navbar">
-        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft Studio</a>
-        <div class="user-controls">
-            <a href="dashboard.html" id="user-display" class="user-badge" style="text-decoration: none;">Se încarcă...</a>
-            <button id="logout-btn" class="btn-logout">Deconectare</button>
-        </div>
-    </nav>
+    <nav class="navbar" id="main-navbar"></nav>
 
-    <main class="dashboard-container" style="max-width: 960px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-            <h1 id="editor-page-title">✍️ Creează o nuvelă nouă</h1>
-            <div style="display: flex; gap: 10px;">
-                <button type="button" id="toggle-settings-btn" class="btn-settings-toggle">
-                    ⚙️ Setări Design Nuvelă
+    <main class="editor-container">
+        <div class="editor-header">
+            <h1 id="editor-page-title">✍️ Создать новую новеллу</h1>
+            <div class="editor-header-actions">
+                <button type="button" id="toggle-novel-settings-btn" class="btn-settings-toggle">
+                    ⚙️ Оформление и настройки
                 </button>
-                <a href="dashboard.html" class="btn-logout" style="text-decoration: none; display: flex; align-items: center;">← Dashboard</a>
+                <a href="dashboard.html" class="btn-logout" style="text-decoration: none;">← Назад в профиль</a>
             </div>
         </div>
 
-        <!-- PANOU PLIABIL: SETĂRI GENERALE DE DESIGN (ÎNCHIS INIȚIAL) -->
-        <div id="novel-settings-panel" class="section-box settings-panel-hidden" style="margin-bottom: 24px; border-color: #ff4d8d;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                <h2>⚙️ Setări Design Casetă de Dialog</h2>
-                <button type="button" id="reset-design-btn" class="btn-step-type">↺ Resetează la implicit</button>
-            </div>
-            <p class="empty-state" style="margin-bottom: 16px;">Personalizează cum va arăta caseta de dialog și textul pentru cititorii acestei nuvele.</p>
+        <form id="story-form" class="editor-form">
 
-            <div class="grid-2-cols">
-                <!-- Controale Culori și Formă -->
-                <div style="display: flex; flex-direction: column; gap: 12px;">
-                    <div class="input-group" style="margin-bottom: 0;">
-                        <label for="design-shape">Forma casetei de dialog</label>
-                        <select id="design-shape" class="custom-select">
-                            <option value="parchment">📜 Pergament / Dreptunghiulară cu codiță (Stil RC)</option>
-                            <option value="rounded">💎 Rotunjită Modernă</option>
-                            <option value="pill">💊 Capsulă (Colțuri foarte rotunjite)</option>
+            <!-- МИНИ-ДАШБОРД НАСТРОЕК (ОТКРЫВАЕТСЯ ПО КНОПКЕ ⚙️ ОФОРМЛЕНИЕ) -->
+            <div id="novel-settings-dashboard" class="section-box design-collapsible-box" style="display: none;">
+                <div class="scenes-top-bar" style="margin-bottom: 14px;">
+                    <h2 style="margin: 0;">⚙️ Настройки новеллы и оформления</h2>
+                    <button type="button" id="close-novel-settings-btn" class="btn-del-asset" title="Закрыть">✕</button>
+                </div>
+
+                <div class="settings-mini-tabs">
+                    <button type="button" class="settings-mini-tab-btn" data-target-sec="sec-basic-info">
+                        📋 Основная информация и обложка
+                    </button>
+                    <button type="button" class="settings-mini-tab-btn" data-target-sec="sec-characters">
+                        🎭 Персонажи
+                    </button>
+                    <button type="button" class="settings-mini-tab-btn" data-target-sec="sec-backgrounds">
+                        🖼️ Фоны сцен
+                    </button>
+                    <button type="button" class="settings-mini-tab-btn" data-target-sec="sec-dialog-design">
+                        💬 Оформление диалогового окна
+                    </button>
+                </div>
+            </div>
+
+            <!-- ОФОРМЛЕНИЕ ДИАЛОГОВОГО ОКНА (ОТКРЫВАЕТСЯ ИЗ МИНИ-ДАШБОРДА НАСТРОЕК) -->
+            <div id="sec-dialog-design" class="section-box" style="display: none;">
+                <div class="scenes-top-bar" style="margin-bottom: 14px;">
+                    <h2 style="margin: 0;">🎨 Оформление диалогового окна</h2>
+                    <button type="button" class="btn-del-asset close-subsec-btn" data-close-sec="sec-dialog-design" title="Скрыть">✕</button>
+                </div>
+
+                <div class="design-grid">
+                    <div class="design-controls">
+                        <div class="input-group">
+                            <label>Форма диалогового окна</label>
+                            <div class="shape-selector">
+                                <button type="button" class="shape-btn active" data-shape="parchment">📜 Свиток</button>
+                                <button type="button" class="shape-btn" data-shape="rounded">▭ Скруглённая</button>
+                                <button type="button" class="shape-btn" data-shape="pill">💊 Капсула</button>
+                            </div>
+                        </div>
+
+                        <div class="color-row">
+                            <div class="input-group">
+                                <label for="design-box-color">Фон окна</label>
+                                <input type="color" id="design-box-color" value="#d6d6dc" class="color-picker">
+                            </div>
+                            <div class="input-group">
+                                <label for="design-text-color">Цвет текста</label>
+                                <input type="color" id="design-text-color" value="#181820" class="color-picker">
+                            </div>
+                            <div class="input-group">
+                                <label for="design-badge-color">Плашка имени</label>
+                                <input type="color" id="design-badge-color" value="#1e222d" class="color-picker">
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="design-opacity">Непрозрачность окна: <span id="opacity-val">95%</span></label>
+                            <input type="range" id="design-opacity" min="40" max="100" value="95" class="range-slider">
+                        </div>
+                    </div>
+
+                    <div class="design-preview-wrapper">
+                        <span class="preview-label">Предпросмотр в игре:</span>
+                        <div id="live-dialog-preview" class="rc-dialog-box shape-parchment">
+                            <div id="live-speaker-preview" class="rc-speaker-tag">Амелия</div>
+                            <p id="live-text-preview" class="rc-dialog-text">Твоё следующее решение изменит всю историю...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 1. ОСНОВНАЯ ИНФОРМАЦИЯ И ОБЛОЖКА -->
+            <div id="sec-basic-info" class="section-box">
+                <h2>1. Основная информация и обложка</h2>
+                <div class="form-row-2">
+                    <div class="input-group">
+                        <label for="story-title">Название новеллы *</label>
+                        <input type="text" id="story-title" required placeholder="Например: Тень забытого замка">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="story-genre">Жанр</label>
+                        <select id="story-genre" class="custom-select">
+                            <option value="Романтика">💖 Романтика</option>
+                            <option value="Фэнтези">🔮 Фэнтези</option>
+                            <option value="Мистика / Триллер">🕵️ Мистика / Триллер</option>
+                            <option value="Драма">🎭 Драма</option>
                         </select>
                     </div>
+                </div>
 
-                    <div class="grid-3-cols">
-                        <div class="input-group" style="margin-bottom: 0;">
-                            <label for="design-box-color">Fundal casetă</label>
-                            <input type="color" id="design-box-color" class="color-picker-inp" value="#d6d6dc">
-                        </div>
-                        <div class="input-group" style="margin-bottom: 0;">
-                            <label for="design-text-color">Culoare text</label>
-                            <input type="color" id="design-text-color" class="color-picker-inp" value="#181820">
-                        </div>
-                        <div class="input-group" style="margin-bottom: 0;">
-                            <label for="design-badge-color">Etichetă nume</label>
-                            <input type="color" id="design-badge-color" class="color-picker-inp" value="#1e222d">
-                        </div>
+                <div class="form-row-2">
+                    <div class="input-group">
+                        <label for="story-total-chapters">Планируемое количество глав</label>
+                        <input type="number" id="story-total-chapters" min="1" max="100" value="1">
                     </div>
 
-                    <div class="input-group" style="margin-bottom: 0;">
-                        <label for="design-opacity">Opacitate casetă: <span id="opacity-val-label">95%</span></label>
-                        <input type="range" id="design-opacity" min="50" max="100" value="95" style="width: 100%; accent-color: #ff4d8d;">
+                    <div class="input-group">
+                        <label>Обложка новеллы (отображается в библиотеке)</label>
+                        <div class="asset-upload-row">
+                            <input type="text" id="story-cover-url" placeholder="Ссылка URL на картинку или загрузите с ПК...">
+                            <label class="btn-upload-mini">
+                                📁 Файл
+                                <input type="file" accept="image/*" id="story-cover-file" hidden>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Previzualizare Live -->
-                <div class="design-preview-stage">
-                    <span style="font-size: 0.75rem; color: #9ca3af; margin-bottom: 18px; display: block;">Previzualizare live:</span>
-                    <div id="live-preview-box" class="rc-dialog-box shape-parchment side-left">
-                        <div id="live-preview-badge" class="rc-speaker-tag">Lada</div>
-                        <p id="live-preview-text" class="rc-dialog-text">De ce abia acum îmi spui adevărul?</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 1. DETALII GENERALE -->
-        <div class="section-box" style="margin-bottom: 24px;">
-            <h2>1. Detaliile Nuvelei</h2>
-            <div class="grid-2-cols" style="margin-top: 14px;">
-                <div class="input-group">
-                    <label for="story-title">Titlul poveștii</label>
-                    <input type="text" id="story-title" placeholder="Ex: Secretele Palatului de Cleștar" required>
+                <div id="cover-preview-box" class="cover-preview-strip" style="display: none;">
+                    <img id="cover-preview-img" src="" alt="Предпросмотр обложки">
+                    <span>Предпросмотр обложки новеллы</span>
                 </div>
 
-                <div class="input-group">
-                    <label for="story-genre">Genul</label>
-                    <select id="story-genre" class="custom-select">
-                        <option value="Romantism">💖 Romantism</option>
-                        <option value="Fantasy">🔮 Fantasy</option>
-                        <option value="Mister / Thriller">🕵️ Mister / Thriller</option>
-                        <option value="Dramă">🎭 Dramă</option>
-                    </select>
+                <div class="input-group" style="margin-top: 14px;">
+                    <label for="story-desc">Краткое описание (Синопсис) *</label>
+                    <textarea id="story-desc" rows="2" required class="custom-textarea" placeholder="Опишите сюжет несколькими интригующими предложениями..."></textarea>
                 </div>
             </div>
 
-            <div class="input-group" style="margin-bottom: 0;">
-                <label for="story-desc">Descriere scurtă (sinopsis)</label>
-                <textarea id="story-desc" rows="2" class="custom-textarea" placeholder="Despre ce este vorba în povestea ta?"></textarea>
+            <!-- 2. ПЕРСОНАЖИ -->
+            <div id="sec-characters" class="section-box">
+                <div class="scenes-top-bar">
+                    <h2>2. Персонажи</h2>
+                    <button type="button" id="add-character-btn" class="btn-secondary">+ Добавить персонажа</button>
+                </div>
+                <p class="hint-text">Загрузите персонажей с прозрачным фоном (PNG). Главный герой будет отображаться слева, остальные — справа.</p>
+                <div id="characters-container" class="assets-list"></div>
             </div>
-        </div>
 
-        <!-- 2. BANCA DE RESURSE: PERSONAJE & LOCAȚII -->
-        <div class="grid-2-cols" style="margin-bottom: 24px; align-items: start;">
+            <!-- 3. ФОНЫ СЦЕН -->
+            <div id="sec-backgrounds" class="section-box">
+                <div class="scenes-top-bar">
+                    <h2>3. Фоны сцен</h2>
+                    <button type="button" id="add-background-btn" class="btn-secondary">+ Добавить фон</button>
+                </div>
+                <p class="hint-text">Загрузите фоновые изображения или выберите готовый градиент для сцен.</p>
+                <div id="backgrounds-container" class="assets-list"></div>
+            </div>
+
+            <!-- 4. СОЗДАНИЕ ГЛАВ (СЦЕНЫ, ДИАЛОГИ И НАЗВАНИЯ ГЛАВ) -->
             <div class="section-box">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h2>2. Personajele</h2>
-                    <button type="button" id="add-char-btn" class="tab-btn active" style="padding: 7px 12px; font-size: 0.85rem;">
-                        + Personaj
-                    </button>
+                <div class="scenes-top-bar">
+                    <h2>4. Создание глав</h2>
+                    <button type="button" id="add-scene-btn" class="btn-secondary">+ Добавить сцену</button>
                 </div>
-                <p class="empty-state" style="margin-bottom: 14px;">Adaugă personajele și pozele lor (recomandat PNG transparent).</p>
-                <div id="characters-list" class="assets-list"></div>
+
+                <!-- Блок редактирования названий глав -->
+                <div id="chapter-titles-editor-box" class="chapter-titles-box"></div>
+
+                <div id="scenes-container"></div>
             </div>
 
-            <div class="section-box">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h2>3. Locații (Fundaluri)</h2>
-                    <button type="button" id="add-bg-btn" class="tab-btn active" style="padding: 7px 12px; font-size: 0.85rem;">
-                        + Locație
-                    </button>
-                </div>
-                <p class="empty-state" style="margin-bottom: 14px;">Adaugă locațiile poveștii și pozele lor de fundal.</p>
-                <div id="backgrounds-list" class="assets-list"></div>
-            </div>
-        </div>
-
-        <!-- 4. SCENELE ȘI RAMIFICAȚIILE -->
-        <div class="section-box">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-                <div>
-                    <h2>4. Scene, Dialoguri și Ramificații</h2>
-                    <p class="empty-state">Pentru fiecare scenă alegi locația și protagonistul (stânga); restul personajelor vor apărea în dreapta.</p>
-                </div>
-                <button type="button" id="add-scene-btn" class="btn-primary" style="width: auto; padding: 10px 18px;">
-                    + Adaugă Scenă Nouă
+            <p id="editor-status" class="error-msg"></p>
+            <div class="editor-submit-actions">
+                <button type="button" id="save-draft-btn" class="btn-secondary-draft">
+                    📝 Сохранить в черновики (без публикации)
+                </button>
+                <button type="submit" id="save-story-btn" class="btn-primary">
+                    🚀 Сохранить и опубликовать все главы
                 </button>
             </div>
-
-            <div id="scenes-container"></div>
-
-            <p id="editor-status" class="error-msg" style="margin-top: 14px;"></p>
-
-            <button type="button" id="save-story-btn" class="btn-primary" style="margin-top: 12px; font-size: 1.05rem; padding: 14px;">
-                💾 Salvează Nuvela
-            </button>
-        </div>
+        </form>
     </main>
 
     <script type="module" src="auth.js"></script>

@@ -1,43 +1,35 @@
 import { auth, googleProvider } from "./firebase-config.js";
+import { initNavbar } from "./navbar.js";
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signInWithPopup,
     updateProfile,
-    onAuthStateChanged,
-    signOut
+    onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const estePaginaLogin = window.location.pathname.endsWith("login.html");
 const params = new URLSearchParams(window.location.search);
 const redirectTarget = params.get("redirect");
 
-// 1. VERIFICARE AUTOMATĂ A STĂRII DE AUTENTIFICARE
+initNavbar();
+
 onAuthStateChanged(auth, (user) => {
     if (user) {
-        // Utilizatorul ESTE logat
         if (estePaginaLogin) {
             if (redirectTarget === "editor") {
                 window.location.href = "editor.html";
             } else {
                 window.location.href = "dashboard.html";
             }
-        } else {
-            const nume = user.displayName || user.email.split("@")[0];
-            const userDisplay = document.getElementById("user-display");
-            const welcomeText = document.getElementById("welcome-text");
-            if (userDisplay) userDisplay.innerText = `👤 ${nume}`;
-            if (welcomeText) welcomeText.innerText = `Salut, ${nume}!`;
         }
     } else {
-        // Utilizatorul NU este logat -> îl trimitem la login.html dacă încearcă să intre în dashboard/editor
         if (!estePaginaLogin) {
             window.location.href = "login.html";
         }
     }
 });
 
-// 2. LOGICA PENTRU PAGINA DE LOGIN / REGISTER (index.html)
 if (estePaginaLogin) {
     let modInregistrare = false;
 
@@ -50,14 +42,13 @@ if (estePaginaLogin) {
     const authForm = document.getElementById("auth-form");
     const googleBtn = document.getElementById("google-btn");
 
-    // Schimbare între Login și Cont Nou
     tabLogin.addEventListener("click", () => {
         modInregistrare = false;
         tabLogin.classList.add("active");
         tabRegister.classList.remove("active");
         groupUsername.style.display = "none";
-        authTitle.innerText = "Bine ai revenit";
-        submitBtn.innerText = "Intră în cont";
+        authTitle.innerText = "С возвращением";
+        submitBtn.innerText = "Войти в аккаунт";
         errorMsg.innerText = "";
     });
 
@@ -66,12 +57,11 @@ if (estePaginaLogin) {
         tabRegister.classList.add("active");
         tabLogin.classList.remove("active");
         groupUsername.style.display = "block";
-        authTitle.innerText = "Creează un cont";
-        submitBtn.innerText = "Înregistrează-te";
+        authTitle.innerText = "Создать аккаунт";
+        submitBtn.innerText = "Зарегистрироваться";
         errorMsg.innerText = "";
     });
 
-    // Trimitere formular Email/Parolă
     authForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         errorMsg.innerText = "";
@@ -83,7 +73,7 @@ if (estePaginaLogin) {
         try {
             if (modInregistrare) {
                 if (!username) {
-                    errorMsg.innerText = "Te rugăm să introduci un nume de autor.";
+                    errorMsg.innerText = "Пожалуйста, введите имя автора.";
                     return;
                 }
                 const cred = await createUserWithEmailAndPassword(auth, email, password);
@@ -91,13 +81,11 @@ if (estePaginaLogin) {
             } else {
                 await signInWithEmailAndPassword(auth, email, password);
             }
-            // Redirecționarea se face automat prin onAuthStateChanged
         } catch (err) {
             errorMsg.innerText = traduceEroareFirebase(err.code);
         }
     });
 
-    // Login cu Google
     googleBtn.addEventListener("click", async () => {
         errorMsg.innerText = "";
         try {
@@ -108,31 +96,21 @@ if (estePaginaLogin) {
     });
 }
 
-// 3. LOGICA PENTRU DECONECTARE (dashboard.html)
-const logoutBtn = document.getElementById("logout-btn");
-if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-        await signOut(auth);
-        window.location.href = "index.html";
-    });
-}
-
-// Traducere erori Firebase în română
 function traduceEroareFirebase(cod) {
     switch (cod) {
         case "auth/invalid-credential":
         case "auth/wrong-password":
         case "auth/user-not-found":
-            return "Email sau parolă incorectă.";
+            return "Неверный адрес электронной почты или пароль.";
         case "auth/email-already-in-use":
-            return "Există deja un cont cu acest email.";
+            return "Аккаунт с таким email уже существует.";
         case "auth/weak-password":
-            return "Parola trebuie să aibă cel puțin 6 caractere.";
+            return "Пароль должен содержать не менее 6 символов.";
         case "auth/invalid-email":
-            return "Adresa de email nu este validă.";
+            return "Некорректный адрес электронной почты.";
         case "auth/popup-closed-by-user":
-            return "Fereastra Google a fost închisă înainte de finalizare.";
+            return "Окно входа Google было закрыто до завершения.";
         default:
-            return "A apărut o eroare: " + cod;
+            return "Произошла ошибка: " + cod;
     }
 }

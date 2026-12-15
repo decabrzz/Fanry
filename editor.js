@@ -4,35 +4,20 @@ import { collection, addDoc, doc, getDoc, updateDoc, serverTimestamp } from "htt
 
 const params = new URLSearchParams(window.location.search);
 const editStoryId = params.get("id");
+const isDraftMode = params.get("draft") === "1";
+const isNewChapterMode = params.get("newChapter") === "1";
+const focusChapterParam = parseInt(params.get("chapter")) || 0;
 
-const charactersListEl = document.getElementById("characters-list");
-const backgroundsListEl = document.getElementById("backgrounds-list");
-const scenesContainer = document.getElementById("scenes-container");
+let currentUser = null;
+let sceneCounter = 0;
 
-const addCharBtn = document.getElementById("add-char-btn");
-const addBgBtn = document.getElementById("add-bg-btn");
-const addSceneBtn = document.getElementById("add-scene-btn");
-const saveStoryBtn = document.getElementById("save-story-btn");
-const statusMsg = document.getElementById("editor-status");
-const pageTitle = document.getElementById("editor-page-title");
+let coverImageData = "";
+let characters = [];
+let backgrounds = [];
+let scenes = [];
+let chapterTitles = {}; // Ex: { 1: "Глава 1", 2: "Глава 2" }
 
-// Elemente Panou Setări Design
-const toggleSettingsBtn = document.getElementById("toggle-settings-btn");
-const settingsPanel = document.getElementById("novel-settings-panel");
-const resetDesignBtn = document.getElementById("reset-design-btn");
-const shapeSelect = document.getElementById("design-shape");
-const boxColorInp = document.getElementById("design-box-color");
-const textColorInp = document.getElementById("design-text-color");
-const badgeColorInp = document.getElementById("design-badge-color");
-const opacityInp = document.getElementById("design-opacity");
-const opacityLabel = document.getElementById("opacity-val-label");
-
-const previewBox = document.getElementById("live-preview-box");
-const previewBadge = document.getElementById("live-preview-badge");
-const previewText = document.getElementById("live-preview-text");
-
-// Setări implicite (stil pergament deschis + etichetă închisă, ca în Romance Club)
-const DEFAULT_DESIGN = {
+let design = {
     shape: "parchment",
     boxColor: "#d6d6dc",
     textColor: "#181820",
@@ -40,77 +25,74 @@ const DEFAULT_DESIGN = {
     opacity: 95
 };
 
-let designSettings = { ...DEFAULT_DESIGN };
-let charactersData = [];
-let backgroundsData = [];
-let scenesData = [];
+// Elemente secțiuni colapsabile și mini-dashboard setări
+const toggleNovelSettingsBtn = document.getElementById("toggle-novel-settings-btn");
+const closeNovelSettingsBtn = document.getElementById("close-novel-settings-btn");
+const novelSettingsDashboard = document.getElementById("novel-settings-dashboard");
 
-// ==========================================
-// 0. LOGICA PANOU SETĂRI DESIGN & PREVIEW
-// ==========================================
-toggleSettingsBtn.addEventListener("click", () => {
-    settingsPanel.classList.toggle("settings-panel-hidden");
-    toggleSettingsBtn.classList.toggle("active");
-});
+const secBasicInfo = document.getElementById("sec-basic-info");
+const secCharacters = document.getElementById("sec-characters");
+const secBackgrounds = document.getElementById("sec-backgrounds");
+const secDialogDesign = document.getElementById("sec-dialog-design");
 
-function hexToRgba(hex, opacityPercent) {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return `rgba(${r}, ${g}, ${b}, ${opacityPercent / 100})`;
+// Ascunde cele 4 secțiuni de configurare (folosit când se adaugă/editează un capitol)
+function ascundeSectiunileDeConfigurare() {
+    if (secBasicInfo) secBasicInfo.style.display = "none";
+    if (secCharacters) secCharacters.style.display = "none";
+    if (secBackgrounds) secBackgrounds.style.display = "none";
+    if (secDialogDesign) secDialogDesign.style.display = "none";
+    document.querySelectorAll(".settings-mini-tab-btn").forEach(b => b.classList.remove("active"));
 }
 
-function aplicaDesignPePreview() {
-    opacityLabel.innerText = `${designSettings.opacity}%`;
-    previewBox.style.backgroundColor = hexToRgba(designSettings.boxColor, designSettings.opacity);
-    previewText.style.color = designSettings.textColor;
-    previewBadge.style.backgroundColor = designSettings.badgeColor;
-
-    previewBox.classList.remove("shape-parchment", "shape-rounded", "shape-pill");
-    previewBox.classList.add(`shape-${designSettings.shape}`);
+if (toggleNovelSettingsBtn && novelSettingsDashboard) {
+    toggleNovelSettingsBtn.addEventListener("click", () => {
+        const isClosed = novelSettingsDashboard.style.display === "none";
+        novelSettingsDashboard.style.display = isClosed ? "block" : "none";
+        toggleNovelSettingsBtn.classList.toggle("active", isClosed);
+    });
 }
 
-function sincronizeazaControaleDesign() {
-    shapeSelect.value = designSettings.shape;
-    boxColorInp.value = designSettings.boxColor;
-    textColorInp.value = designSettings.textColor;
-    badgeColorInp.value = designSettings.badgeColor;
-    opacityInp.value = designSettings.opacity;
-    aplicaDesignPePreview();
+if (closeNovelSettingsBtn && novelSettingsDashboard) {
+    closeNovelSettingsBtn.addEventListener("click", () => {
+        novelSettingsDashboard.style.display = "none";
+        if (toggleNovelSettingsBtn) toggleNovelSettingsBtn.classList.remove("active");
+    });
 }
 
-shapeSelect.addEventListener("change", (e) => {
-    designSettings.shape = e.target.value;
-    aplicaDesignPePreview();
-});
-boxColorInp.addEventListener("input", (e) => {
-    designSettings.boxColor = e.target.value;
-    aplicaDesignPePreview();
-});
-textColorInp.addEventListener("input", (e) => {
-    designSettings.textColor = e.target.value;
-    aplicaDesignPePreview();
-});
-badgeColorInp.addEventListener("input", (e) => {
-    designSettings.badgeColor = e.target.value;
-    aplicaDesignPePreview();
-});
-opacityInp.addEventListener("input", (e) => {
-    designSettings.opacity = Number(e.target.value);
-    aplicaDesignPePreview();
+// Butoanele din mini-dashboard-ul de setări deschid secțiunea aleasă de creator
+document.querySelectorAll(".settings-mini-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const targetId = btn.dataset.targetSec;
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+
+        const isHidden = targetEl.style.display === "none";
+        targetEl.style.display = isHidden ? "block" : "none";
+        btn.classList.toggle("active", isHidden);
+    });
 });
 
-resetDesignBtn.addEventListener("click", () => {
-    designSettings = { ...DEFAULT_DESIGN };
-    sincronizeazaControaleDesign();
+document.querySelectorAll(".close-subsec-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const targetId = btn.dataset.closeSec;
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) targetEl.style.display = "none";
+        const tabBtn = document.querySelector(`.settings-mini-tab-btn[data-target-sec="${targetId}"]`);
+        if (tabBtn) tabBtn.classList.remove("active");
+    });
 });
 
-sincronizeazaControaleDesign();
+function traduceGen(genRaw) {
+    const map = {
+        "Romantism": "Романтика",
+        "Fantasy": "Фэнтези",
+        "Mister / Thriller": "Мистика / Триллер",
+        "Dramă": "Драма"
+    };
+    return map[genRaw] || genRaw || "Романтика";
+}
 
-// ==========================================
-// UTILITAR IMAGINI LOCALE
-// ==========================================
-function proceseazaImagineLocala(file, maxWidth = 700) {
+function proceseazaImagineLocal(file, maxWidth = 720, pastreazaTransparenta = false) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -127,8 +109,12 @@ function proceseazaImagineLocala(file, maxWidth = 700) {
                 canvas.height = h;
                 const ctx = canvas.getContext("2d");
                 ctx.drawImage(img, 0, 0, w, h);
-                const estePng = file.type === "image/png";
-                resolve(canvas.toDataURL(estePng ? "image/png" : "image/jpeg", 0.8));
+
+                if (pastreazaTransparenta) {
+                    resolve(canvas.toDataURL("image/png"));
+                } else {
+                    resolve(canvas.toDataURL("image/jpeg", 0.8));
+                }
             };
             img.onerror = reject;
             img.src = e.target.result;
@@ -138,657 +124,822 @@ function proceseazaImagineLocala(file, maxWidth = 700) {
     });
 }
 
-onAuthStateChanged(auth, async (user) => {
-    if (!user) return;
+function hexToRgba(hex, opacityPercent) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${opacityPercent / 100})`;
+}
 
-    if (editStoryId) {
-        pageTitle.innerText = "✏️ Editează Nuvela";
-        saveStoryBtn.innerText = "💾 Actualizează Nuvela";
-        await incarcaPovestePentruEditare(editStoryId, user.uid);
+const coverUrlInput = document.getElementById("story-cover-url");
+const coverFileInput = document.getElementById("story-cover-file");
+const coverPreviewBox = document.getElementById("cover-preview-box");
+const coverPreviewImg = document.getElementById("cover-preview-img");
+
+function actualizeazaPreviewCoperta(src) {
+    coverImageData = src || "";
+    if (coverImageData) {
+        coverPreviewImg.src = coverImageData;
+        coverPreviewBox.style.display = "flex";
     } else {
-        adaugaPersonaj("Protagonistă", "");
-        adaugaFundal("Locația 1 (Noapte)", "linear-gradient(180deg, #0f2027, #203a43, #2c5364)");
-        adaugaScena();
-        randeazaTot();
-    }
-});
-
-async function incarcaPovestePentruEditare(storyId, currentUid) {
-    try {
-        const docSnap = await getDoc(doc(db, "stories", storyId));
-        if (!docSnap.exists()) {
-            alert("Povestea nu a fost găsită!");
-            window.location.href = "dashboard.html";
-            return;
-        }
-
-        const data = docSnap.data();
-        if (data.authorId !== currentUid) {
-            alert("Nu ai permisiunea să editezi această poveste!");
-            window.location.href = "dashboard.html";
-            return;
-        }
-
-        document.getElementById("story-title").value = data.title || "";
-        document.getElementById("story-genre").value = data.genre || "Romantism";
-        document.getElementById("story-desc").value = data.description || "";
-
-        if (data.design) {
-            designSettings = { ...DEFAULT_DESIGN, ...data.design };
-            sincronizeazaControaleDesign();
-        }
-
-        charactersData = Array.isArray(data.characters) ? data.characters : [];
-        backgroundsData = Array.isArray(data.backgrounds) ? data.backgrounds : [];
-
-        if (backgroundsData.length === 0) {
-            adaugaFundal("Locația 1", "linear-gradient(180deg, #1a1a2e, #16213e)");
-        }
-
-        if (Array.isArray(data.scenes) && data.scenes.length > 0) {
-            scenesData = data.scenes.map((sc, sIdx) => {
-                if (Array.isArray(sc.steps)) {
-                    return {
-                        ...sc,
-                        protagonistId: sc.protagonistId || (charactersData[0]?.id || "")
-                    };
-                }
-
-                // Conversie format vechi
-                const stepsConvertiti = [];
-                const esteNarator = !sc.speaker || sc.speaker.toLowerCase() === "narator";
-                let charIdGasit = "";
-
-                if (!esteNarator) {
-                    let pers = charactersData.find(c => c.name.toLowerCase() === sc.speaker.toLowerCase());
-                    if (!pers) {
-                        pers = {
-                            id: "char_" + Date.now() + "_" + sIdx,
-                            name: sc.speaker,
-                            image: ""
-                        };
-                        charactersData.push(pers);
-                    }
-                    charIdGasit = pers.id;
-                }
-
-                stepsConvertiti.push({
-                    id: `pas_${sIdx + 1}_1`,
-                    type: esteNarator ? "narrator" : "dialog",
-                    characterId: charIdGasit,
-                    text: sc.text || "",
-                    nextStepId: "",
-                    choices: []
-                });
-
-                if (Array.isArray(sc.choices) && sc.choices.length > 0) {
-                    stepsConvertiti.push({
-                        id: `pas_${sIdx + 1}_2`,
-                        type: "choice",
-                        characterId: "",
-                        text: "Ce alegi să faci?",
-                        nextStepId: "",
-                        choices: sc.choices.map(c => ({
-                            text: typeof c === "string" ? c : (c.text || ""),
-                            nextStepId: ""
-                        }))
-                    });
-                }
-
-                return {
-                    id: sc.id || `scena_${sIdx + 1}`,
-                    name: sc.name || `Scena ${sIdx + 1}`,
-                    backgroundId: sc.backgroundId || backgroundsData[0].id,
-                    protagonistId: charactersData[0]?.id || "",
-                    steps: stepsConvertiti
-                };
-            });
-        } else {
-            scenesData = [];
-            adaugaScena();
-        }
-
-        if (charactersData.length === 0) {
-            adaugaPersonaj("Protagonistă", "");
-        }
-
-        randeazaTot();
-    } catch (err) {
-        console.error(err);
-        statusMsg.innerText = "Eroare la încărcare: " + err.message;
+        coverPreviewBox.style.display = "none";
     }
 }
 
-function randeazaTot() {
-    randeazaPersonaje();
-    randeazaFundaluri();
+coverUrlInput.addEventListener("input", (e) => actualizeazaPreviewCoperta(e.target.value.trim()));
+coverFileInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const dataUrl = await proceseazaImagineLocal(file, 720, false);
+    coverUrlInput.value = "";
+    actualizeazaPreviewCoperta(dataUrl);
+});
+
+const boxColorInput = document.getElementById("design-box-color");
+const textColorInput = document.getElementById("design-text-color");
+const badgeColorInput = document.getElementById("design-badge-color");
+const opacityInput = document.getElementById("design-opacity");
+const opacityVal = document.getElementById("opacity-val");
+const livePreview = document.getElementById("live-dialog-preview");
+const liveSpeaker = document.getElementById("live-speaker-preview");
+const liveText = document.getElementById("live-text-preview");
+
+function actualizeazaPreviewDesign() {
+    design.boxColor = boxColorInput.value;
+    design.textColor = textColorInput.value;
+    design.badgeColor = badgeColorInput.value;
+    design.opacity = parseInt(opacityInput.value);
+
+    opacityVal.innerText = `${design.opacity}%`;
+    livePreview.style.backgroundColor = hexToRgba(design.boxColor, design.opacity);
+    liveText.style.color = design.textColor;
+    liveSpeaker.style.backgroundColor = design.badgeColor;
+
+    livePreview.classList.remove("shape-parchment", "shape-rounded", "shape-pill");
+    livePreview.classList.add(`shape-${design.shape}`);
+}
+
+document.querySelectorAll(".shape-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll(".shape-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        design.shape = btn.dataset.shape;
+        actualizeazaPreviewDesign();
+    });
+});
+
+[boxColorInput, textColorInput, badgeColorInput, opacityInput].forEach(el => {
+    el.addEventListener("input", actualizeazaPreviewDesign);
+});
+
+const charsContainer = document.getElementById("characters-container");
+const bgsContainer = document.getElementById("backgrounds-container");
+
+function randeazaListaPersonaje() {
+    charsContainer.innerHTML = characters.map((c, idx) => `
+        <div class="asset-item-card">
+            <img src="${c.image || 'https://placehold.co/60x60/252538/ff4d8d?text=П'}" class="asset-thumb" alt="Персонаж">
+            <div class="asset-fields">
+                <input type="text" class="char-name-inp" data-idx="${idx}" value="${c.name}" placeholder="Имя персонажа">
+                <div class="asset-upload-row">
+                    <input type="text" class="char-url-inp" data-idx="${idx}" value="${c.image.startsWith('data:') ? '' : c.image}" placeholder="Ссылка на PNG или файл">
+                    <label class="btn-upload-mini">
+                        📁 PNG
+                        <input type="file" accept="image/*" class="char-file-inp" data-idx="${idx}" hidden>
+                    </label>
+                </div>
+            </div>
+            <button type="button" class="btn-del-asset del-char-btn" data-idx="${idx}" title="Удалить">✕</button>
+        </div>
+    `).join("") || `<p class="empty-state">Персонажи ещё не добавлены.</p>`;
+
+    charsContainer.querySelectorAll(".char-name-inp").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+            characters[e.target.dataset.idx].name = e.target.value;
+            randeazaToateScenele();
+        });
+    });
+
+    charsContainer.querySelectorAll(".char-url-inp").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+            characters[e.target.dataset.idx].image = e.target.value.trim();
+            randeazaListaPersonaje();
+        });
+    });
+
+    charsContainer.querySelectorAll(".char-file-inp").forEach(inp => {
+        inp.addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const idx = e.target.dataset.idx;
+            characters[idx].image = await proceseazaImagineLocal(file, 450, true);
+            randeazaListaPersonaje();
+        });
+    });
+
+    charsContainer.querySelectorAll(".del-char-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            characters.splice(btn.dataset.idx, 1);
+            randeazaListaPersonaje();
+            randeazaToateScenele();
+        });
+    });
+}
+
+function randeazaListaFundaluri() {
+    bgsContainer.innerHTML = backgrounds.map((b, idx) => `
+        <div class="asset-item-card">
+            <div class="asset-thumb" style="${b.image.startsWith('linear') ? `background:${b.image}` : `background-image:url('${b.image}');background-size:cover;background-position:center;`}"></div>
+            <div class="asset-fields">
+                <input type="text" class="bg-name-inp" data-idx="${idx}" value="${b.name}" placeholder="Название фона (например: Лес ночью)">
+                <div class="asset-upload-row">
+                    <input type="text" class="bg-url-inp" data-idx="${idx}" value="${b.image.startsWith('data:') ? '' : b.image}" placeholder="URL или градиент">
+                    <label class="btn-upload-mini">
+                        📁 Фото
+                        <input type="file" accept="image/*" class="bg-file-inp" data-idx="${idx}" hidden>
+                    </label>
+                </div>
+            </div>
+            <button type="button" class="btn-del-asset del-bg-btn" data-idx="${idx}" title="Удалить">✕</button>
+        </div>
+    `).join("") || `<p class="empty-state">Фоны ещё не добавлены.</p>`;
+
+    bgsContainer.querySelectorAll(".bg-name-inp").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+            backgrounds[e.target.dataset.idx].name = e.target.value;
+            randeazaToateScenele();
+        });
+    });
+
+    bgsContainer.querySelectorAll(".bg-url-inp").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+            backgrounds[e.target.dataset.idx].image = e.target.value.trim();
+            randeazaListaFundaluri();
+        });
+    });
+
+    bgsContainer.querySelectorAll(".bg-file-inp").forEach(inp => {
+        inp.addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const idx = e.target.dataset.idx;
+            backgrounds[idx].image = await proceseazaImagineLocal(file, 720, false);
+            randeazaListaFundaluri();
+        });
+    });
+
+    bgsContainer.querySelectorAll(".del-bg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            backgrounds.splice(btn.dataset.idx, 1);
+            randeazaListaFundaluri();
+            randeazaToateScenele();
+        });
+    });
+}
+
+document.getElementById("add-character-btn").addEventListener("click", () => {
+    characters.push({ id: `char_${Date.now()}`, name: `Персонаж ${characters.length + 1}`, image: "" });
+    randeazaListaPersonaje();
+    randeazaToateScenele();
+});
+
+document.getElementById("add-background-btn").addEventListener("click", () => {
+    backgrounds.push({
+        id: `bg_${Date.now()}`,
+        name: `Фон ${backgrounds.length + 1}`,
+        image: "linear-gradient(180deg, #1e1b4b, #311042)"
+    });
+    randeazaListaFundaluri();
+    randeazaToateScenele();
+});
+
+// ==========================================
+// 4. СОЗДАНИЕ ГЛАВ & СЦЕНЫ
+// ==========================================
+const scenesContainer = document.getElementById("scenes-container");
+const chapterTitlesEditorBox = document.getElementById("chapter-titles-editor-box");
+
+function randeazaEditorTitluriCapitole() {
+    if (!chapterTitlesEditorBox) return;
+
+    const uniqueCaps = [...new Set(scenes.map(sc => Math.max(1, Number(sc.chapter) || 1)))].sort((a, b) => a - b);
+    uniqueCaps.forEach(cap => {
+        if (!chapterTitles[cap]) {
+            chapterTitles[cap] = `Глава ${cap}`;
+        }
+    });
+
+    chapterTitlesEditorBox.innerHTML = `
+        <div class="chapter-titles-header">
+            <span>📖 Названия глав (по умолчанию: Глава 1, Глава 2...)</span>
+        </div>
+        <div class="chapter-titles-grid">
+            ${uniqueCaps.map(cap => `
+                <div class="chapter-title-field">
+                    <span class="chapter-num-pill">Гл. ${cap}</span>
+                    <input type="text" class="chapter-title-inp" data-cap="${cap}" value="${chapterTitles[cap]}" placeholder="Глава ${cap}">
+                </div>
+            `).join("")}
+        </div>
+    `;
+
+    chapterTitlesEditorBox.querySelectorAll(".chapter-title-inp").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+            const cap = Number(e.target.dataset.cap);
+            chapterTitles[cap] = e.target.value.trim() || `Глава ${cap}`;
+        });
+    });
+}
+
+function creeazaPasGol(tip = "narrator") {
+    return {
+        id: `step_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+        type: tip,
+        characterId: characters[0]?.id || "",
+        text: "",
+        nextStepId: "",
+        choices: tip === "choice" ? [
+            { text: "Вариант 1", nextStepId: "" },
+            { text: "Вариант 2", nextStepId: "" }
+        ] : []
+    };
+}
+
+function adaugaScenaNoua(dateExistente = null, defaultChapterNum = null) {
+    sceneCounter++;
+    const capNum = defaultChapterNum || (scenes.length > 0 ? Math.max(...scenes.map(s => Number(s.chapter) || 1)) : 1);
+    if (!chapterTitles[capNum]) {
+        chapterTitles[capNum] = `Глава ${capNum}`;
+    }
+
+    const scena = dateExistente || {
+        id: `scene_${Date.now()}_${sceneCounter}`,
+        chapter: capNum,
+        name: `Сцена ${scenes.length + 1}`,
+        backgroundId: backgrounds[0]?.id || "",
+        protagonistId: characters[0]?.id || "",
+        steps: [creeazaPasGol("narrator")]
+    };
+    scenes.push(scena);
+    randeazaEditorTitluriCapitole();
     randeazaToateScenele();
 }
 
-// ==========================================
-// 1. GESTIONARE PERSONAJE
-// ==========================================
-addCharBtn.addEventListener("click", () => {
-    adaugaPersonaj(`Personaj ${charactersData.length + 1}`, "");
-    randeazaTot();
-});
-
-function adaugaPersonaj(name = "", image = "") {
-    charactersData.push({
-        id: "char_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-        name,
-        image
-    });
-}
-
-function randeazaPersonaje() {
-    charactersListEl.innerHTML = "";
-
-    charactersData.forEach((char, idx) => {
-        const item = document.createElement("div");
-        item.className = "asset-card";
-        item.innerHTML = `
-            <div class="asset-preview">
-                ${char.image ? `<img src="${char.image}" alt="${char.name}">` : `<span>👤</span>`}
-            </div>
-            <div class="asset-fields">
-                <input type="text" class="char-name-inp" value="${char.name}" placeholder="Nume personaj (ex: Lada)">
-                <div class="asset-upload-row">
-                    <input type="text" class="char-url-inp" value="${char.image.startsWith('data:') ? '' : char.image}" placeholder="Link poză (URL)...">
-                    <label class="btn-upload-mini" title="Încarcă poză din dispozitiv">
-                        📁 Poză
-                        <input type="file" accept="image/*" class="char-file-inp" hidden>
-                    </label>
-                </div>
-            </div>
-            <button type="button" class="btn-del-asset" title="Șterge personajul">✕</button>
-        `;
-
-        item.querySelector(".char-name-inp").addEventListener("input", (e) => {
-            char.name = e.target.value;
-            actualizeazaSelecturiPersonajeSiFundaluri();
+function obtineOptiuniTinta(idCurent) {
+    let html = `<option value="">⬇ Следующий по порядку</option>`;
+    scenes.forEach((sc, sIdx) => {
+        (sc.steps || []).forEach((st, pIdx) => {
+            if (st.id === idCurent) return;
+            const prev = (st.text || "...").slice(0, 26);
+            html += `<option value="${st.id}">[Гл.${sc.chapter || 1} • Сцена ${sIdx + 1} - Шаг ${pIdx + 1}] ${prev}</option>`;
         });
-
-        item.querySelector(".char-url-inp").addEventListener("input", (e) => {
-            char.image = e.target.value.trim();
-            const prev = item.querySelector(".asset-preview");
-            prev.innerHTML = char.image ? `<img src="${char.image}">` : `<span>👤</span>`;
-        });
-
-        item.querySelector(".char-file-inp").addEventListener("change", async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            char.image = await proceseazaImagineLocala(file, 500);
-            randeazaPersonaje();
-        });
-
-        item.querySelector(".btn-del-asset").addEventListener("click", () => {
-            charactersData.splice(idx, 1);
-            randeazaTot();
-        });
-
-        charactersListEl.appendChild(item);
     });
-}
-
-// ==========================================
-// 2. GESTIONARE LOCAȚII (FUNDALURI)
-// ==========================================
-addBgBtn.addEventListener("click", () => {
-    adaugaFundal(`Locația ${backgroundsData.length + 1}`, "linear-gradient(180deg, #2b1055, #4a1c6b)");
-    randeazaTot();
-});
-
-function adaugaFundal(name = "", image = "") {
-    backgroundsData.push({
-        id: "bg_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-        name,
-        image
-    });
-}
-
-function randeazaFundaluri() {
-    backgroundsListEl.innerHTML = "";
-
-    backgroundsData.forEach((bg, idx) => {
-        const esteGradient = bg.image.startsWith("linear-gradient");
-        const previewStyle = esteGradient
-            ? `background: ${bg.image};`
-            : bg.image
-            ? `background-image: url('${bg.image}'); background-size: cover; background-position: center;`
-            : "";
-
-        const item = document.createElement("div");
-        item.className = "asset-card";
-        item.innerHTML = `
-            <div class="asset-preview" style="${previewStyle}">
-                ${!bg.image ? `<span>🏞️</span>` : ""}
-            </div>
-            <div class="asset-fields">
-                <input type="text" class="bg-name-inp" value="${bg.name}" placeholder="Nume locație (ex: Pădurea)">
-                <div class="asset-upload-row">
-                    <input type="text" class="bg-url-inp" value="${bg.image.startsWith('data:') || esteGradient ? '' : bg.image}" placeholder="Link fundal (URL)...">
-                    <label class="btn-upload-mini" title="Încarcă poză de fundal">
-                        📁 Poză
-                        <input type="file" accept="image/*" class="bg-file-inp" hidden>
-                    </label>
-                </div>
-            </div>
-            <button type="button" class="btn-del-asset" title="Șterge locația">✕</button>
-        `;
-
-        item.querySelector(".bg-name-inp").addEventListener("input", (e) => {
-            bg.name = e.target.value;
-            actualizeazaSelecturiPersonajeSiFundaluri();
-        });
-
-        item.querySelector(".bg-url-inp").addEventListener("input", (e) => {
-            bg.image = e.target.value.trim();
-            randeazaFundaluri();
-        });
-
-        item.querySelector(".bg-file-inp").addEventListener("change", async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            bg.image = await proceseazaImagineLocala(file, 800);
-            randeazaFundaluri();
-        });
-
-        item.querySelector(".btn-del-asset").addEventListener("click", () => {
-            backgroundsData.splice(idx, 1);
-            randeazaTot();
-        });
-
-        backgroundsListEl.appendChild(item);
-    });
-}
-
-function actualizeazaSelecturiPersonajeSiFundaluri() {
-    document.querySelectorAll(".scene-bg-select").forEach(sel => {
-        const valCurenta = sel.value;
-        sel.innerHTML = buildBackgroundOptionsHTML(valCurenta);
-    });
-    document.querySelectorAll(".scene-protagonist-select").forEach(sel => {
-        const valCurenta = sel.value;
-        sel.innerHTML = buildProtagonistOptionsHTML(valCurenta);
-    });
-    document.querySelectorAll(".step-char-select").forEach(sel => {
-        const valCurenta = sel.value;
-        sel.innerHTML = buildCharacterOptionsHTML(valCurenta);
-    });
-}
-
-function buildBackgroundOptionsHTML(selectedId) {
-    if (backgroundsData.length === 0) {
-        return `<option value="">-- Adaugă mai întâi o locație --</option>`;
-    }
-    return backgroundsData
-        .map(bg => `<option value="${bg.id}" ${bg.id === selectedId ? "selected" : ""}>🏞️ ${bg.name || "Locație fără nume"}</option>`)
-        .join("");
-}
-
-function buildProtagonistOptionsHTML(selectedId) {
-    let html = `<option value="">-- Niciun protagonist (toți în dreapta) --</option>`;
-    charactersData.forEach(ch => {
-        html += `<option value="${ch.id}" ${ch.id === selectedId ? "selected" : ""}>⭐ ${ch.name || "Personaj fără nume"} (Stânga)</option>`;
-    });
+    html += `<option value="END">🏁 Конец главы</option>`;
     return html;
 }
 
-function buildCharacterOptionsHTML(selectedId) {
-    if (charactersData.length === 0) {
-        return `<option value="">-- Adaugă mai întâi un personaj --</option>`;
-    }
-    return charactersData
-        .map(ch => `<option value="${ch.id}" ${ch.id === selectedId ? "selected" : ""}>👤 ${ch.name || "Personaj fără nume"}</option>`)
-        .join("");
-}
-
-// ==========================================
-// 3. GESTIONARE SCENE ȘI RAMIFICAȚII
-// ==========================================
-addSceneBtn.addEventListener("click", () => {
-    adaugaScena();
-    randeazaToateScenele();
-});
-
-function adaugaScena() {
-    const scNum = scenesData.length + 1;
-    scenesData.push({
-        id: "sc_" + Date.now() + "_" + scNum,
-        name: `Scena ${scNum}`,
-        backgroundId: backgroundsData[0]?.id || "",
-        protagonistId: charactersData[0]?.id || "",
-        steps: [
-            {
-                id: "pas_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-                type: "narrator",
-                characterId: "",
-                text: "",
-                nextStepId: "",
-                choices: []
-            }
-        ]
-    });
-}
-
-function obtineToateDestinatiile() {
-    const lista = [];
-    scenesData.forEach((sc, sIdx) => {
-        sc.steps.forEach((st, pIdx) => {
-            const preview = st.text ? st.text.substring(0, 26) + "..." : "(fără text încă)";
-            let etichetaTip = "Narator";
-            if (st.type === "choice") etichetaTip = "Alegere";
-            if (st.type === "dialog") {
-                const pers = charactersData.find(c => c.id === st.characterId);
-                etichetaTip = pers ? pers.name : "Dialog";
-            }
-            lista.push({
-                id: st.id,
-                label: `[Scena ${sIdx + 1} • Pas ${pIdx + 1}] ${etichetaTip}: ${preview}`
-            });
-        });
-    });
-    return lista;
-}
-
 function randeazaToateScenele() {
-    scenesContainer.innerHTML = "";
-    const destinatii = obtineToateDestinatiile();
+    randeazaEditorTitluriCapitole();
 
-    scenesData.forEach((scena, sIndex) => {
-        if (!scena.backgroundId && backgroundsData.length > 0) {
-            scena.backgroundId = backgroundsData[0].id;
-        }
+    scenesContainer.innerHTML = scenes.map((sc, sIdx) => {
+        const bgOptions = backgrounds.map(b =>
+            `<option value="${b.id}" ${sc.backgroundId === b.id ? "selected" : ""}>${b.name}</option>`
+        ).join("");
 
-        const sceneEl = document.createElement("div");
-        sceneEl.className = "scene-builder-box";
+        const charOptions = characters.map(c =>
+            `<option value="${c.id}" ${sc.protagonistId === c.id ? "selected" : ""}>${c.name}</option>`
+        ).join("");
 
-        sceneEl.innerHTML = `
-            <div class="scene-builder-header">
-                <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
-                    <span class="scene-badge">SCENA ${sIndex + 1}</span>
-                    <input type="text" class="scene-name-input" value="${scena.name}" placeholder="Nume scenă">
-                </div>
-                ${scenesData.length > 1 ? `<button type="button" class="btn-remove-scene">🗑️ Șterge Scena</button>` : ""}
-            </div>
+        const stepsHtml = (sc.steps || []).map((st, pIdx) => {
+            const speakerSelect = characters.map(c =>
+                `<option value="${c.id}" ${st.characterId === c.id ? "selected" : ""}>${c.name}</option>`
+            ).join("");
 
-            <!-- Configurare Scenă: Locația + Protagonistul (Stânga vs Dreapta) -->
-            <div class="scene-bg-bar grid-2-cols">
-                <div class="input-group" style="margin-bottom: 0;">
-                    <label>🏞️ Locația (Fundalul scenei)</label>
-                    <select class="custom-select scene-bg-select">
-                        ${buildBackgroundOptionsHTML(scena.backgroundId)}
-                    </select>
-                </div>
+            const targetOptions = obtineOptiuniTinta(st.id);
 
-                <div class="input-group" style="margin-bottom: 0;">
-                    <label>⭐ Protagonistul scenei (apare în STÂNGA)</label>
-                    <select class="custom-select scene-protagonist-select">
-                        ${buildProtagonistOptionsHTML(scena.protagonistId)}
-                    </select>
-                </div>
-            </div>
-
-            <!-- Pașii din interiorul scenei -->
-            <div class="steps-wrapper"></div>
-
-            <!-- Toolbar adăugare pași -->
-            <div class="add-step-toolbar">
-                <span>Adaugă în scenă:</span>
-                <button type="button" class="btn-step-type" data-type="narrator">+ 📖 Text Narator</button>
-                <button type="button" class="btn-step-type" data-type="dialog">+ 💬 Dialog Personaj</button>
-                <button type="button" class="btn-step-type" data-type="choice">+ 🔀 Alegere Protagonist</button>
-            </div>
-        `;
-
-        sceneEl.querySelector(".scene-name-input").addEventListener("input", (e) => {
-            scena.name = e.target.value;
-        });
-
-        sceneEl.querySelector(".scene-bg-select").addEventListener("change", (e) => {
-            scena.backgroundId = e.target.value;
-        });
-
-        sceneEl.querySelector(".scene-protagonist-select").addEventListener("change", (e) => {
-            scena.protagonistId = e.target.value;
-        });
-
-        const delSceneBtn = sceneEl.querySelector(".btn-remove-scene");
-        if (delSceneBtn) {
-            delSceneBtn.addEventListener("click", () => {
-                scenesData.splice(sIndex, 1);
-                randeazaToateScenele();
-            });
-        }
-
-        sceneEl.querySelectorAll(".btn-step-type").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const tip = btn.dataset.type;
-                scena.steps.push({
-                    id: "pas_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-                    type: tip,
-                    characterId: tip === "dialog" ? (charactersData[0]?.id || "") : "",
-                    text: "",
-                    nextStepId: "",
-                    choices: tip === "choice" ? [
-                        { text: "Varianta 1", nextStepId: "" },
-                        { text: "Varianta 2", nextStepId: "" }
-                    ] : []
-                });
-                randeazaToateScenele();
-            });
-        });
-
-        const stepsWrapper = sceneEl.querySelector(".steps-wrapper");
-
-        scena.steps.forEach((pas, pIndex) => {
-            const stepEl = document.createElement("div");
-            stepEl.className = `step-item step-type-${pas.type}`;
-
-            const titluTip = pas.type === "narrator"
-                ? "📖 Narator (fără personaj)"
-                : pas.type === "dialog"
-                ? "💬 Dialog Personaj"
-                : "🔀 Alegere Protagonist (Ramificație)";
-
-            const buildNextOptionsHTML = (selectedId) => {
-                let html = `<option value="">➡️ Continuă normal la pasul următor</option>`;
-                html += `<option value="END" ${selectedId === "END" ? "selected" : ""}>🏁 Sfârșitul Capitolului</option>`;
-                destinatii.forEach(d => {
-                    if (d.id !== pas.id) {
-                        html += `<option value="${d.id}" ${selectedId === d.id ? "selected" : ""}>↪️ Sari la: ${d.label}</option>`;
-                    }
-                });
-                return html;
-            };
-
-            let corpHTML = "";
-
-            if (pas.type === "narrator") {
-                corpHTML = `
-                    <div class="input-group">
-                        <label>Textul naratorului</label>
-                        <textarea rows="2" class="custom-textarea step-text" placeholder="Ex: Liniștea se așternu peste întreaga sală...">${pas.text}</textarea>
+            let bodyHtml = "";
+            if (st.type === "choice") {
+                const choicesRows = (st.choices || []).map((ch, cIdx) => `
+                    <div class="choice-branch-row">
+                        <input type="text" class="ch-text-inp" data-s="${sIdx}" data-p="${pIdx}" data-c="${cIdx}" value="${ch.text}" placeholder="Текст варианта выбора...">
+                        <select class="custom-select ch-target-sel" data-s="${sIdx}" data-p="${pIdx}" data-c="${cIdx}">
+                            ${targetOptions}
+                        </select>
+                        <button type="button" class="btn-del-asset del-ch-btn" data-s="${sIdx}" data-p="${pIdx}" data-c="${cIdx}" title="Удалить вариант">✕</button>
                     </div>
-                    <div class="input-group" style="margin-bottom: 0;">
-                        <label>Următorul pas după acest text:</label>
-                        <select class="custom-select step-next-select">${buildNextOptionsHTML(pas.nextStepId)}</select>
-                    </div>
+                `).join("");
+
+                bodyHtml = `
+                    <input type="text" class="step-text-inp" data-s="${sIdx}" data-p="${pIdx}" value="${st.text}" placeholder="Вопрос выбора (например: Что ты ответишь?)">
+                    <div class="choices-branch-list">${choicesRows}</div>
+                    <button type="button" class="btn-secondary add-choice-branch-btn" data-s="${sIdx}" data-p="${pIdx}" style="margin-top:8px; font-size:0.8rem;">+ Добавить вариант ответа</button>
                 `;
-            } else if (pas.type === "dialog") {
-                if (!pas.characterId && charactersData.length > 0) {
-                    pas.characterId = charactersData[0].id;
-                }
-                corpHTML = `
-                    <div class="input-group">
-                        <label>Cine vorbește?</label>
-                        <select class="custom-select step-char-select">
-                            ${buildCharacterOptionsHTML(pas.characterId)}
+            } else {
+                bodyHtml = `
+                    ${st.type === "dialog" ? `
+                        <select class="custom-select step-char-sel" data-s="${sIdx}" data-p="${pIdx}" style="margin-bottom:8px;">
+                            <option value="">-- Выберите говорящего персонажа --</option>
+                            ${speakerSelect}
+                        </select>
+                    ` : ""}
+                    <textarea rows="2" class="custom-textarea step-text-inp" data-s="${sIdx}" data-p="${pIdx}" placeholder="${st.type === 'narrator' ? 'Текст автора / повествование...' : 'Реплика персонажа...'}">${st.text}</textarea>
+                    <div class="step-jump-row">
+                        <span>После этой реплики перейти к:</span>
+                        <select class="custom-select step-target-sel" data-s="${sIdx}" data-p="${pIdx}">
+                            ${targetOptions}
                         </select>
                     </div>
-                    <div class="input-group">
-                        <label>Replica personajului</label>
-                        <textarea rows="2" class="custom-textarea step-text" placeholder="Ce spune personajul?">${pas.text}</textarea>
-                    </div>
-                    <div class="input-group" style="margin-bottom: 0;">
-                        <label>Următorul pas după această replică:</label>
-                        <select class="custom-select step-next-select">${buildNextOptionsHTML(pas.nextStepId)}</select>
-                    </div>
-                `;
-            } else if (pas.type === "choice") {
-                corpHTML = `
-                    <div class="input-group">
-                        <label>Întrebarea / Situația deciziei</label>
-                        <input type="text" class="step-text" value="${pas.text}" placeholder="Ex: Ce alegi să îi răspunzi?">
-                    </div>
-                    <div class="choices-builder-list">
-                        <label style="display:block; font-size:0.85rem; color:#d1d5db; margin-bottom:6px;">Variantele de răspuns și ramura pe care merge fiecare:</label>
-                        ${pas.choices.map((ch, cIdx) => `
-                            <div class="choice-branch-row">
-                                <input type="text" class="choice-text-input" data-cidx="${cIdx}" value="${ch.text}" placeholder="Varianta ${cIdx + 1}">
-                                <select class="custom-select choice-target-select" data-cidx="${cIdx}">
-                                    ${buildNextOptionsHTML(ch.nextStepId)}
-                                </select>
-                                ${pas.choices.length > 2 ? `<button type="button" class="btn-del-choice" data-cidx="${cIdx}">✕</button>` : ""}
-                            </div>
-                        `).join("")}
-                        <button type="button" class="btn-add-choice">+ Adaugă încă o variantă</button>
-                    </div>
                 `;
             }
 
-            stepEl.innerHTML = `
-                <div class="step-item-header">
-                    <span><strong>Pasul ${pIndex + 1}</strong> — ${titluTip}</span>
-                    ${scena.steps.length > 1 ? `<button type="button" class="btn-remove-step">Șterge pasul</button>` : ""}
+            return `
+                <div class="step-card step-type-${st.type}">
+                    <div class="step-card-header">
+                        <span class="step-badge">#${pIdx + 1}</span>
+                        <select class="custom-select step-type-sel" data-s="${sIdx}" data-p="${pIdx}" style="width: auto; padding: 5px 10px;">
+                            <option value="narrator" ${st.type === "narrator" ? "selected" : ""}>📖 Текст автора</option>
+                            <option value="dialog" ${st.type === "dialog" ? "selected" : ""}>💬 Реплика персонажа</option>
+                            <option value="choice" ${st.type === "choice" ? "selected" : ""}>🔀 Выбор (Развилка)</option>
+                        </select>
+                        <button type="button" class="btn-del-asset del-step-btn" data-s="${sIdx}" data-p="${pIdx}" title="Удалить шаг">✕</button>
+                    </div>
+                    ${bodyHtml}
                 </div>
-                ${corpHTML}
             `;
+        }).join("");
 
-            const textInput = stepEl.querySelector(".step-text");
-            if (textInput) {
-                textInput.addEventListener("input", (e) => {
-                    pas.text = e.target.value;
+        return `
+        <div class="scene-card">
+            <div class="scene-card-header">
+                <input type="text" class="scene-name-inp" data-s="${sIdx}" value="${sc.name}">
+                <button type="button" class="btn-delete del-scene-btn" data-s="${sIdx}">Удалить сцену</button>
+            </div>
+
+            <div class="form-row-3">
+                <div class="input-group">
+                    <label>Номер главы</label>
+                    <input type="number" min="1" class="scene-chapter-inp" data-s="${sIdx}" value="${sc.chapter || 1}">
+                </div>
+
+                <div class="input-group">
+                    <label>Фон сцены</label>
+                    <select class="custom-select scene-bg-sel" data-s="${sIdx}">
+                        <option value="">-- Фон по умолчанию --</option>
+                        ${bgOptions}
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Главный герой в этой сцене (Слева)</label>
+                    <select class="custom-select scene-protag-sel" data-s="${sIdx}">
+                        <option value="">-- Никто / Все справа --</option>
+                        ${charOptions}
+                    </select>
+                </div>
+            </div>
+
+            <div class="steps-list-wrapper">
+                ${stepsHtml}
+            </div>
+
+            <div class="add-step-toolbar">
+                <button type="button" class="btn-secondary add-step-btn" data-s="${sIdx}" data-type="narrator">+ 📖 Автор</button>
+                <button type="button" class="btn-secondary add-step-btn" data-s="${sIdx}" data-type="dialog">+ 💬 Диалог</button>
+                <button type="button" class="btn-secondary add-step-btn" data-s="${sIdx}" data-type="choice">+ 🔀 Выбор</button>
+            </div>
+        </div>
+        `;
+    }).join("");
+
+    scenes.forEach((sc, sIdx) => {
+        (sc.steps || []).forEach((st, pIdx) => {
+            if (st.type === "choice") {
+                (st.choices || []).forEach((ch, cIdx) => {
+                    const sel = scenesContainer.querySelector(`.ch-target-sel[data-s="${sIdx}"][data-p="${pIdx}"][data-c="${cIdx}"]`);
+                    if (sel) sel.value = ch.nextStepId || "";
                 });
+            } else {
+                const sel = scenesContainer.querySelector(`.step-target-sel[data-s="${sIdx}"][data-p="${pIdx}"]`);
+                if (sel) sel.value = st.nextStepId || "";
             }
-
-            const charSelect = stepEl.querySelector(".step-char-select");
-            if (charSelect) {
-                charSelect.addEventListener("change", (e) => {
-                    pas.characterId = e.target.value;
-                });
-            }
-
-            const nextSelect = stepEl.querySelector(".step-next-select");
-            if (nextSelect) {
-                nextSelect.addEventListener("change", (e) => {
-                    pas.nextStepId = e.target.value;
-                });
-            }
-
-            if (pas.type === "choice") {
-                stepEl.querySelectorAll(".choice-text-input").forEach(inp => {
-                    inp.addEventListener("input", (e) => {
-                        pas.choices[e.target.dataset.cidx].text = e.target.value;
-                    });
-                });
-
-                stepEl.querySelectorAll(".choice-target-select").forEach(sel => {
-                    sel.addEventListener("change", (e) => {
-                        pas.choices[e.target.dataset.cidx].nextStepId = e.target.value;
-                    });
-                });
-
-                stepEl.querySelectorAll(".btn-del-choice").forEach(btn => {
-                    btn.addEventListener("click", (e) => {
-                        pas.choices.splice(e.target.dataset.cidx, 1);
-                        randeazaToateScenele();
-                    });
-                });
-
-                stepEl.querySelector(".btn-add-choice").addEventListener("click", () => {
-                    pas.choices.push({ text: `Varianta ${pas.choices.length + 1}`, nextStepId: "" });
-                    randeazaToateScenele();
-                });
-            }
-
-            const delStepBtn = stepEl.querySelector(".btn-remove-step");
-            if (delStepBtn) {
-                delStepBtn.addEventListener("click", () => {
-                    scena.steps.splice(pIndex, 1);
-                    randeazaToateScenele();
-                });
-            }
-
-            stepsWrapper.appendChild(stepEl);
         });
+    });
 
-        scenesContainer.appendChild(sceneEl);
+    ataseazaEvenimenteScene();
+}
+
+function ataseazaEvenimenteScene() {
+    scenesContainer.querySelectorAll(".scene-name-inp").forEach(el => {
+        el.addEventListener("input", e => scenes[e.target.dataset.s].name = e.target.value);
+    });
+    scenesContainer.querySelectorAll(".scene-chapter-inp").forEach(el => {
+        el.addEventListener("input", e => {
+            scenes[e.target.dataset.s].chapter = parseInt(e.target.value) || 1;
+            randeazaEditorTitluriCapitole();
+        });
+    });
+    scenesContainer.querySelectorAll(".scene-bg-sel").forEach(el => {
+        el.addEventListener("change", e => scenes[e.target.dataset.s].backgroundId = e.target.value);
+    });
+    scenesContainer.querySelectorAll(".scene-protag-sel").forEach(el => {
+        el.addEventListener("change", e => scenes[e.target.dataset.s].protagonistId = e.target.value);
+    });
+    scenesContainer.querySelectorAll(".del-scene-btn").forEach(el => {
+        el.addEventListener("click", e => {
+            if (scenes.length <= 1) return alert("В новелле должна быть хотя бы одна сцена!");
+            scenes.splice(e.target.dataset.s, 1);
+            randeazaToateScenele();
+        });
+    });
+
+    scenesContainer.querySelectorAll(".add-step-btn").forEach(el => {
+        el.addEventListener("click", e => {
+            const s = e.target.dataset.s;
+            scenes[s].steps.push(creeazaPasGol(e.target.dataset.type));
+            randeazaToateScenele();
+        });
+    });
+    scenesContainer.querySelectorAll(".del-step-btn").forEach(el => {
+        el.addEventListener("click", e => {
+            const { s, p } = e.target.dataset;
+            scenes[s].steps.splice(p, 1);
+            randeazaToateScenele();
+        });
+    });
+    scenesContainer.querySelectorAll(".step-type-sel").forEach(el => {
+        el.addEventListener("change", e => {
+            const { s, p } = e.target.dataset;
+            const newType = e.target.value;
+            scenes[s].steps[p].type = newType;
+            if (newType === "choice" && (!scenes[s].steps[p].choices || scenes[s].steps[p].choices.length === 0)) {
+                scenes[s].steps[p].choices = [{ text: "Вариант 1", nextStepId: "" }];
+            }
+            randeazaToateScenele();
+        });
+    });
+    scenesContainer.querySelectorAll(".step-char-sel").forEach(el => {
+        el.addEventListener("change", e => {
+            const { s, p } = e.target.dataset;
+            scenes[s].steps[p].characterId = e.target.value;
+        });
+    });
+    scenesContainer.querySelectorAll(".step-text-inp").forEach(el => {
+        el.addEventListener("input", e => {
+            const { s, p } = e.target.dataset;
+            scenes[s].steps[p].text = e.target.value;
+        });
+    });
+    scenesContainer.querySelectorAll(".step-target-sel").forEach(el => {
+        el.addEventListener("change", e => {
+            const { s, p } = e.target.dataset;
+            scenes[s].steps[p].nextStepId = e.target.value;
+        });
+    });
+
+    scenesContainer.querySelectorAll(".add-choice-branch-btn").forEach(el => {
+        el.addEventListener("click", e => {
+            const { s, p } = e.target.dataset;
+            scenes[s].steps[p].choices.push({ text: "Новый вариант", nextStepId: "" });
+            randeazaToateScenele();
+        });
+    });
+    scenesContainer.querySelectorAll(".del-ch-btn").forEach(el => {
+        el.addEventListener("click", e => {
+            const { s, p, c } = e.target.dataset;
+            scenes[s].steps[p].choices.splice(c, 1);
+            randeazaToateScenele();
+        });
+    });
+    scenesContainer.querySelectorAll(".ch-text-inp").forEach(el => {
+        el.addEventListener("input", e => {
+            const { s, p, c } = e.target.dataset;
+            scenes[s].steps[p].choices[c].text = e.target.value;
+        });
+    });
+    scenesContainer.querySelectorAll(".ch-target-sel").forEach(el => {
+        el.addEventListener("change", e => {
+            const { s, p, c } = e.target.dataset;
+            scenes[s].steps[p].choices[c].nextStepId = e.target.value;
+        });
     });
 }
 
-// ==========================================
-// 4. SALVARE ÎN FIRESTORE
-// ==========================================
-saveStoryBtn.addEventListener("click", async () => {
-    statusMsg.style.color = "#f87171";
-    statusMsg.innerText = "";
+document.getElementById("add-scene-btn").addEventListener("click", () => adaugaScenaNoua());
 
-    const user = auth.currentUser;
-    if (!user) {
-        statusMsg.innerText = "Trebuie să fii logat pentru a salva.";
-        return;
+function getDraftsStorageKey(uid) {
+    return `fanry_drafts_${uid}`;
+}
+
+function getAllUserDrafts(uid) {
+    try {
+        return JSON.parse(localStorage.getItem(getDraftsStorageKey(uid)) || "{}");
+    } catch {
+        return {};
     }
+}
+
+function saveAllUserDrafts(uid, draftsObj) {
+    localStorage.setItem(getDraftsStorageKey(uid), JSON.stringify(draftsObj));
+}
+
+onAuthStateChanged(auth, async (user) => {
+    if (!user) return;
+    currentUser = user;
+
+    if (editStoryId) {
+        if (isNewChapterMode) {
+            document.getElementById("editor-page-title").innerText = "📖 Создать новую главу";
+            ascundeSectiunileDeConfigurare();
+        } else if (isDraftMode) {
+            document.getElementById("editor-page-title").innerText = focusChapterParam
+                ? `📝 Черновик: Глава ${focusChapterParam}`
+                : "📝 Редактирование черновика";
+            ascundeSectiunileDeConfigurare();
+        } else {
+            document.getElementById("editor-page-title").innerText = "✏️ Редактировать новеллу";
+        }
+        document.getElementById("save-story-btn").innerText = "🚀 Сохранить и опубликовать все главы";
+        await incarcaPovesteExistenta(editStoryId);
+    } else {
+        // Nuvelă complet nouă: arătăm secțiunile inițiale pentru introducerea datelor
+        characters = [
+            { id: "char_default_1", name: "Героиня", image: "" },
+            { id: "char_default_2", name: "Таинственный незнакомец", image: "" }
+        ];
+        backgrounds = [
+            { id: "bg_default_1", name: "Ночное небо", image: "linear-gradient(180deg, #1e1b4b, #311042)" },
+            { id: "bg_default_2", name: "Багровый закат", image: "linear-gradient(180deg, #450a0a, #7c2d12)" }
+        ];
+        chapterTitles = { 1: "Глава 1" };
+        randeazaListaPersonaje();
+        randeazaListaFundaluri();
+        adaugaScenaNoua(null, 1);
+    }
+    actualizeazaPreviewDesign();
+});
+
+async function incarcaPovesteExistenta(id) {
+    try {
+        const docSnap = await getDoc(doc(db, "stories", id));
+        if (!docSnap.exists()) {
+            alert("История не найдена!");
+            window.location.href = "dashboard.html";
+            return;
+        }
+
+        const publishedData = docSnap.data();
+        if (publishedData.authorId !== currentUser.uid) {
+            alert("У вас нет прав на редактирование этой истории.");
+            window.location.href = "dashboard.html";
+            return;
+        }
+
+        const allDrafts = getAllUserDrafts(currentUser.uid);
+        const draftData = allDrafts[id];
+        const baseData = (isDraftMode && draftData) ? { ...publishedData, ...draftData } : publishedData;
+
+        document.getElementById("story-title").value = baseData.title || "";
+        document.getElementById("story-genre").value = traduceGen(baseData.genre);
+        document.getElementById("story-total-chapters").value = baseData.totalChapters || 1;
+        document.getElementById("story-desc").value = baseData.description || "";
+
+        chapterTitles = { ...(publishedData.chapterTitles || {}), ...(draftData?.chapterTitles || {}) };
+
+        if (baseData.coverImage) {
+            if (!baseData.coverImage.startsWith("data:")) coverUrlInput.value = baseData.coverImage;
+            actualizeazaPreviewCoperta(baseData.coverImage);
+        }
+
+        if (baseData.design) {
+            design = { ...design, ...baseData.design };
+            boxColorInput.value = design.boxColor;
+            textColorInput.value = design.textColor;
+            badgeColorInput.value = design.badgeColor;
+            opacityInput.value = design.opacity;
+            document.querySelectorAll(".shape-btn").forEach(b => {
+                b.classList.toggle("active", b.dataset.shape === design.shape);
+            });
+        }
+
+        characters = Array.isArray(baseData.characters) ? baseData.characters : [];
+        backgrounds = Array.isArray(baseData.backgrounds) ? baseData.backgrounds : [];
+
+        const publishedScenes = Array.isArray(publishedData.scenes) ? publishedData.scenes : [];
+        const draftScenes = (draftData && Array.isArray(draftData.draftScenes)) ? draftData.draftScenes : [];
+
+        const draftChaptersSet = new Set(draftScenes.map(sc => Math.max(1, Number(sc.chapter) || 1)));
+        const mergedScenes = [
+            ...publishedScenes.filter(sc => !draftChaptersSet.has(Math.max(1, Number(sc.chapter) || 1))),
+            ...draftScenes
+        ].sort((a, b) => (Number(a.chapter) || 1) - (Number(b.chapter) || 1));
+
+        if (mergedScenes.length > 0) {
+            scenes = mergedScenes.map((sc, idx) => {
+                if (Array.isArray(sc.steps)) return sc;
+                return {
+                    id: `legacy_sc_${idx}`,
+                    chapter: sc.chapter || 1,
+                    name: `Сцена ${idx + 1}`,
+                    backgroundId: "",
+                    protagonistId: "",
+                    steps: [{
+                        id: `legacy_st_${idx}`,
+                        type: "narrator",
+                        characterId: "",
+                        text: sc.text || "",
+                        nextStepId: "",
+                        choices: (sc.choices || []).map(c => ({ text: typeof c === "string" ? c : c.text, nextStepId: "" }))
+                    }]
+                };
+            });
+        }
+
+        // Dacă s-a intrat cu "+ Создать новую главу", creăm automat următorul capitol (ex: Глава 2)
+        if (isNewChapterMode) {
+            const maxCapExisting = scenes.length > 0 ? Math.max(...scenes.map(s => Number(s.chapter) || 1)) : 0;
+            const nextCapNumber = maxCapExisting + 1;
+            chapterTitles[nextCapNumber] = `Глава ${nextCapNumber}`;
+
+            const currentTotal = parseInt(document.getElementById("story-total-chapters").value) || 1;
+            if (nextCapNumber > currentTotal) {
+                document.getElementById("story-total-chapters").value = nextCapNumber;
+            }
+
+            adaugaScenaNoua(null, nextCapNumber);
+        } else if (scenes.length === 0) {
+            adaugaScenaNoua(null, 1);
+        }
+
+        randeazaListaPersonaje();
+        randeazaListaFundaluri();
+        randeazaToateScenele();
+    } catch (err) {
+        console.error(err);
+        alert("Ошибка загрузки: " + err.message);
+    }
+}
+
+document.getElementById("save-draft-btn").addEventListener("click", async () => {
+    const statusEl = document.getElementById("editor-status");
+    const draftBtn = document.getElementById("save-draft-btn");
 
     const title = document.getElementById("story-title").value.trim();
     const genre = document.getElementById("story-genre").value;
+    const totalChapters = parseInt(document.getElementById("story-total-chapters").value) || 1;
     const description = document.getElementById("story-desc").value.trim();
 
-    if (!title) {
-        statusMsg.innerText = "Introdu un titlu pentru poveste!";
+    if (!title || !description) {
+        statusEl.style.color = "#f87171";
+        statusEl.innerText = "Пожалуйста, заполните название и описание новеллы.";
         return;
     }
 
-    const areContinut = scenesData.some(sc => sc.steps.some(st => st.text.trim().length > 0));
-    if (!areContinut) {
-        statusMsg.innerText = "Scrie textul în cel puțin un pas înainte de a salva!";
-        return;
-    }
-
-    saveStoryBtn.disabled = true;
-    saveStoryBtn.innerText = "Se salvează în baza de date...";
+    draftBtn.disabled = true;
+    draftBtn.innerText = "Сохранение в черновики...";
+    statusEl.innerText = "";
 
     try {
-        const payload = {
-            title,
-            genre,
-            description: description || "Fără descriere.",
-            design: designSettings,
-            characters: charactersData,
-            backgrounds: backgroundsData,
-            scenes: scenesData,
-            updatedAt: serverTimestamp()
-        };
+        let targetStoryId = editStoryId;
+        let publishedScenes = [];
 
-        if (editStoryId) {
-            await updateDoc(doc(db, "stories", editStoryId), payload);
+        if (!targetStoryId) {
+            const newDocRef = await addDoc(collection(db, "stories"), {
+                title,
+                genre,
+                totalChapters,
+                description,
+                coverImage: coverImageData,
+                design,
+                characters,
+                backgrounds,
+                chapterTitles,
+                scenes: [],
+                authorId: currentUser.uid,
+                authorName: currentUser.displayName || currentUser.email.split("@")[0],
+                createdAt: serverTimestamp()
+            });
+            targetStoryId = newDocRef.id;
         } else {
-            payload.authorId = user.uid;
-            payload.authorName = user.displayName || user.email.split("@")[0];
-            payload.createdAt = serverTimestamp();
-            await addDoc(collection(db, "stories"), payload);
+            const snap = await getDoc(doc(db, "stories", targetStoryId));
+            if (snap.exists()) {
+                publishedScenes = Array.isArray(snap.data().scenes) ? snap.data().scenes : [];
+            }
         }
 
-        statusMsg.style.color = "#34d399";
-        statusMsg.innerText = editStoryId ? "Modificările au fost salvate!" : "Nuvela a fost publicată!";
-        setTimeout(() => {
-            window.location.href = "dashboard.html";
-        }, 900);
+        const publishedJsonByChapter = {};
+        publishedScenes.forEach(sc => {
+            const cap = Math.max(1, Number(sc.chapter) || 1);
+            if (!publishedJsonByChapter[cap]) publishedJsonByChapter[cap] = [];
+            publishedJsonByChapter[cap].push(sc);
+        });
+
+        const currentByChapter = {};
+        scenes.forEach(sc => {
+            const cap = Math.max(1, Number(sc.chapter) || 1);
+            if (!currentByChapter[cap]) currentByChapter[cap] = [];
+            currentByChapter[cap].push(sc);
+        });
+
+        let draftScenesToSave = [];
+        Object.keys(currentByChapter).forEach(capKey => {
+            const cap = Number(capKey);
+            const isIdenticalToPublished =
+                publishedJsonByChapter[cap] &&
+                JSON.stringify(publishedJsonByChapter[cap]) === JSON.stringify(currentByChapter[cap]);
+
+            if (!isIdenticalToPublished) {
+                draftScenesToSave = draftScenesToSave.concat(currentByChapter[cap]);
+            }
+        });
+
+        if (draftScenesToSave.length === 0 && scenes.length > 0) {
+            draftScenesToSave = [...scenes];
+        }
+
+        const allDrafts = getAllUserDrafts(currentUser.uid);
+        allDrafts[targetStoryId] = {
+            title,
+            genre,
+            totalChapters,
+            description,
+            coverImage: coverImageData,
+            design,
+            characters,
+            backgrounds,
+            chapterTitles,
+            draftScenes: draftScenesToSave,
+            updatedAt: Date.now()
+        };
+        saveAllUserDrafts(currentUser.uid, allDrafts);
+
+        window.location.href = "dashboard.html";
     } catch (err) {
         console.error(err);
-        statusMsg.innerText = "Eroare la salvare: " + err.message;
-        saveStoryBtn.disabled = false;
-        saveStoryBtn.innerText = editStoryId ? "💾 Actualizează Nuvela" : "💾 Salvează Nuvela";
+        statusEl.style.color = "#f87171";
+        statusEl.innerText = "Ошибка сохранения черновика: " + err.message;
+        draftBtn.disabled = false;
+        draftBtn.innerText = "📝 Сохранить в черновики (без публикации)";
+    }
+});
+
+document.getElementById("story-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById("editor-status");
+    const saveBtn = document.getElementById("save-story-btn");
+
+    const title = document.getElementById("story-title").value.trim();
+    const genre = document.getElementById("story-genre").value;
+    const totalChapters = parseInt(document.getElementById("story-total-chapters").value) || 1;
+    const description = document.getElementById("story-desc").value.trim();
+
+    if (!title || !description) {
+        statusEl.style.color = "#f87171";
+        statusEl.innerText = "Пожалуйста, заполните название и описание новеллы.";
+        return;
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.innerText = "Публикация...";
+    statusEl.innerText = "";
+
+    const maxSceneChapter = scenes.length > 0 ? Math.max(...scenes.map(s => Number(s.chapter) || 1)) : 1;
+
+    const storyPayload = {
+        title,
+        genre,
+        totalChapters: Math.max(totalChapters, maxSceneChapter),
+        description,
+        coverImage: coverImageData,
+        design,
+        characters,
+        backgrounds,
+        chapterTitles,
+        scenes,
+        authorId: currentUser.uid,
+        authorName: currentUser.displayName || currentUser.email.split("@")[0]
+    };
+
+    try {
+        if (editStoryId) {
+            await updateDoc(doc(db, "stories", editStoryId), {
+                ...storyPayload,
+                updatedAt: serverTimestamp()
+            });
+
+            const allDrafts = getAllUserDrafts(currentUser.uid);
+            delete allDrafts[editStoryId];
+            saveAllUserDrafts(currentUser.uid, allDrafts);
+        } else {
+            await addDoc(collection(db, "stories"), {
+                ...storyPayload,
+                createdAt: serverTimestamp()
+            });
+        }
+        window.location.href = "dashboard.html";
+    } catch (err) {
+        console.error(err);
+        statusEl.innerText = "Ошибка публикации (проверьте, чтобы размер картинок не превышал 1 МБ суммарно): " + err.message;
+        saveBtn.disabled = false;
+        saveBtn.innerText = "🚀 Сохранить и опубликовать все главы";
     }
 });

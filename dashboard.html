@@ -1,48 +1,117 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StoryCraft — Studio & Bibliotecă</title>
+    <title>Fanry — Профиль и студия</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <nav class="navbar">
-        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft</a>
-        <div class="user-controls">
-            <a href="dashboard.html" id="user-display" class="user-badge" style="text-decoration: none;">Se încarcă...</a>
-            <button id="logout-btn" class="btn-logout">Deconectare</button>
-        </div>
-    </nav>
+    <nav class="navbar" id="main-navbar"></nav>
 
     <main class="dashboard-container">
+
+        <!-- 1. ПРОФИЛЬ АВТОРА -->
+        <section class="creator-profile-card">
+            <div class="creator-profile-left">
+                <div class="creator-avatar-wrap">
+                    <img id="profile-avatar-img" src="https://api.dicebear.com/9.x/initials/svg?seed=Fanry" alt="Аватар">
+                </div>
+                <div class="creator-info">
+                    <h2 id="profile-nickname">Загрузка...</h2>
+                    <p id="profile-email" class="creator-email-sub"></p>
+                    <p id="profile-bio" class="creator-bio-text"></p>
+                </div>
+            </div>
+
+            <button type="button" id="open-edit-profile-btn" class="btn-edit-profile">
+                ✏️ Редактировать профиль
+            </button>
+        </section>
+
+        <!-- 2. БАННЕР СОЗДАНИЯ -->
         <header class="welcome-banner">
             <div>
-                <h1 id="welcome-text">Salut!</h1>
-                <p>Creează-ți propria nuvelă interactivă sau explorează poveștile comunității.</p>
+                <h1 id="welcome-text">Привет!</h1>
+                <p>Создайте собственную интерактивную новеллу или добавьте новую главу к существующей.</p>
             </div>
-            <a href="editor.html" class="btn-primary" style="width: auto; padding: 12px 24px; text-decoration: none; display: inline-block;">
-                + Creează o poveste nouă
-            </a>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="open-new-chapter-modal-btn" class="btn-secondary" style="padding: 12px 20px; font-size: 0.95rem;">
+                    + Создать новую главу
+                </button>
+                <a href="editor.html" class="btn-primary" style="width: auto; padding: 12px 24px; text-decoration: none; display: inline-block;">
+                    + Создать новую историю
+                </a>
+            </div>
         </header>
 
+        <!-- 3. МОИ ИСТОРИИ И БИБЛИОТЕКА -->
+        <!-- 3. МОИ ИСТОРИИ И ЧЕРНОВИКИ -->
         <section class="dashboard-sections">
             <div class="section-box">
-                <h2>✍️ Poveștile mele (Studio)</h2>
+                <h2>✍️ Мои истории (Студия)</h2>
                 <div id="my-stories-list" class="stories-list">
-                    <p class="empty-state">Se încarcă poveștile tale...</p>
+                    <p class="empty-state">Загрузка ваших историй...</p>
                 </div>
             </div>
 
             <div class="section-box">
-                <h2>📚 Bibliotecă Comunitate</h2>
-                <div id="community-stories-list" class="stories-list">
-                    <p class="empty-state">Se încarcă biblioteca...</p>
+                <h2>📝 Черновики</h2>
+                <div id="drafts-stories-list" class="stories-list">
+                    <p class="empty-state">Загрузка черновиков...</p>
                 </div>
             </div>
         </section>
     </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ ПРОФИЛЯ -->
+    <div id="edit-profile-modal" class="mini-modal-backdrop" style="display: none;">
+        <div class="mini-modal-card" style="max-width: 440px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h3 style="font-size: 1.15rem; color: #ffffff;">✏️ Редактировать профиль</h3>
+                <button type="button" id="close-edit-profile-btn" class="btn-del-asset" style="font-size: 1.2rem;">✕</button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
+                <img id="modal-avatar-preview" src="" alt="Предпросмотр" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #ff4d8d;">
+                <div style="flex: 1;">
+                    <label class="btn-upload-mini" style="display: inline-block; padding: 8px 12px;">
+                        📁 Загрузить новое фото
+                        <input type="file" accept="image/*" id="modal-avatar-file" hidden>
+                    </label>
+                    <input type="text" id="modal-avatar-url" placeholder="Или вставьте ссылку URL..." style="width: 100%; margin-top: 8px; padding: 8px 10px; background: #0d0d14; border: 1px solid #2e2e42; border-radius: 8px; color: white; font-size: 0.85rem;">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="modal-nickname-input">Никнейм (Отображаемое имя)</label>
+                <input type="text" id="modal-nickname-input" placeholder="Например: Великий Создатель">
+            </div>
+
+            <div class="input-group">
+                <label for="modal-bio-input">Описание (необязательно)</label>
+                <textarea id="modal-bio-input" rows="3" class="custom-textarea" placeholder="Напишите пару слов о себе как об авторе..."></textarea>
+            </div>
+
+            <p id="profile-save-status" class="error-msg"></p>
+
+            <button type="button" id="save-profile-btn" class="btn-primary">💾 Сохранить изменения</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА НОВЕЛЛЫ ДЛЯ НОВОЙ ГЛАВЫ -->
+    <div id="new-chapter-modal" class="mini-modal-backdrop" style="display: none;">
+        <div class="mini-modal-card" style="max-width: 440px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 style="font-size: 1.15rem; color: #ffffff;">📖 Создать новую главу</h3>
+                <button type="button" id="close-new-chapter-modal" class="btn-del-asset" style="font-size: 1.2rem;">✕</button>
+            </div>
+            <p class="empty-state" style="margin-bottom: 14px;">Выберите новеллу, в которую хотите добавить следующую главу:</p>
+
+            <div id="new-chapter-novels-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+    </div>
 
     <script type="module" src="auth.js"></script>
     <script type="module" src="dashboard.js"></script>
