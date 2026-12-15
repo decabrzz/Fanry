@@ -148,7 +148,18 @@ function afiseazaProfilPePagina() {
 
 // Modal "+ Создать новую главу"
 if (openNewChapterModalBtn) {
-    openNewChapterModalBtn.addEventListener("click", () => {
+    openNewChapterModalBtn.addEventListener("click", async () => {
+        if (!currentUserObj) return;
+
+        // Dacă lista încă nu s-a încărcat complet, o încărcăm acum
+        if (myStoriesListCache.length === 0) {
+            openNewChapterModalBtn.disabled = true;
+            openNewChapterModalBtn.innerText = "Загрузка...";
+            await incarcaDashboard(currentUserObj);
+            openNewChapterModalBtn.disabled = false;
+            openNewChapterModalBtn.innerText = "+ Создать новую главу";
+        }
+
         if (myStoriesListCache.length === 0) {
             alert("Сначала создайте хотя бы одну новеллу с помощью кнопки «+ Создать новую историю»!");
             return;
@@ -277,7 +288,8 @@ async function incarcaDashboard(user) {
     const draftsList = document.getElementById("drafts-stories-list");
 
     try {
-        const q = query(collection(db, "stories"), orderBy("createdAt", "desc"));
+        // Căutăm direct toate poveștile autorului curent (fără orderBy care poate exclude documente fără createdAt)
+        const q = query(collection(db, "stories"), where("authorId", "==", user.uid));
         const snapshot = await getDocs(q);
 
         myStoriesList.innerHTML = "";
@@ -289,33 +301,54 @@ async function incarcaDashboard(user) {
         let draftNovelsCount = 0;
         const myStoriesMap = {};
 
+        const userDocs = [];
         snapshot.forEach((docSnap) => {
-            const story = docSnap.data();
-            const storyId = docSnap.id;
+            userDocs.push({ id: docSnap.id, ...docSnap.data() });
+        });
 
-            if (story.authorId === user.uid) {
-                myStoriesMap[storyId] = story;
-                myStoriesListCache.push({ id: storyId, ...story });
+        // Sortăm local după createdAt descrescător (cele mai noi primele)
+        userDocs.sort((a, b) => {
+            const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+            const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+            return tB - tA;
+        });
 
-                const nrScene = story.scenes?.length || 0;
-                const genTradus = traduceGen(story.genre);
+        userDocs.forEach((story) => {
+            const storyId = story.id;
+            myStoriesMap[storyId] = story;
+            myStoriesListCache.push(story);
 
-                const myCard = document.createElement("div");
-                myCard.className = "story-item-card";
-                myCard.innerHTML = `
-                    <div class="story-item-top">
-                        <span class="genre-pill">${genTradus}</span>
-                        <span class="scene-count">${nrScene} опубл. сцен</span>
-                    </div>
-                    <h3>${story.title}</h3>
-                    <p class="story-desc-preview">${story.description}</p>
-                    <div class="card-actions-row">
-                        <a href="editor.html?id=${storyId}" class="btn-edit">✏️ Редактировать</a>
-                        <button class="btn-delete" data-id="${storyId}">🗑️ Удалить</button>
-                    </div>
-                `;
-                myStoriesList.appendChild(myCard);
-                myCount++;
+            const nrScene = story.scenes?.length || 0;
+            const genTradus = traduceGen(story.genre);
+
+            const myCard = document.createElement("div");
+            myCard.className = "story-item-card";
+            myCard.innerHTML = `
+                <div class="story-item-top">
+                    <span class="genre-pill">${genTradus}</span>
+                    <span class="scene-count">${nrScene} опубл. сцен</span>
+                </div>
+                <h3>${story.title}</h3>
+                <p class="story-desc-preview">${story.description}</p>
+                <div class="card-actions-row">
+                    <a href="editor.html?id=${storyId}" class="btn-edit">✏️ Редактировать</a>
+                    <button class="btn-delete" data-id="${storyId}">🗑️ Удалить</button>
+                </div>
+            `;
+            myStoriesList.appendChild(myCard);
+            myCount++;
+        });
+
+        // Adăugăm în myStoriesListCache și eventualele nuvele care există doar în ciornele locale
+        Object.keys(allDrafts).forEach((storyId) => {
+            const draftEntry = allDrafts[storyId];
+            if (draftEntry && !myStoriesMap[storyId]) {
+                myStoriesListCache.push({
+                    id: storyId,
+                    title: draftEntry.title || "Без названия",
+                    genre: draftEntry.genre || "Драма",
+                    description: draftEntry.description || ""
+                });
             }
         });
 

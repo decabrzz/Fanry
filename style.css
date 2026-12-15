@@ -1336,7 +1336,6 @@ body {
     overflow: hidden;
     background-size: cover;
     background-position: center;
-    border: 1px solid rgba(255, 255, 255, 0.14);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1872,8 +1871,6 @@ body {
         max-width: 500px;
         margin: 0 auto;
         box-shadow: 0 0 80px rgba(0, 0, 0, 0.95);
-        border-left: 1px solid rgba(255, 255, 255, 0.12);
-        border-right: 1px solid rgba(255, 255, 255, 0.12);
     }
 }
 
@@ -3313,4 +3310,268 @@ body:not(.player-fullscreen-body) {
         grid-row: 1 / 3 !important;
         height: 100% !important;
     }
+}
+
+/* ==========================================================================
+   IERARHIE CAPITOLE -> SCENE + SĂGEȚICĂ (STÂNGA RESTRÂNS / JOS DESCHIS)
+   ========================================================================== */
+
+#chapters-container {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.chapter-editor-card {
+    background: #12121d;
+    border: 1px solid #32324d;
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.chapter-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #26263b;
+}
+
+.collapse-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 220px;
+}
+
+.chapter-header-right-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.chapter-name-inp {
+    font-weight: 700 !important;
+    font-size: 1.02rem !important;
+    max-width: 290px;
+    background: #0d0d15 !important;
+}
+
+.chapter-collapsible-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.scene-collapsible-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Buton săgețică: inițial privește spre stânga (0deg), când e deschisă privește în jos (-90deg) */
+.chevron-toggle-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 9px;
+    background: #1c1c2c;
+    border: 1px solid #343450;
+    color: #e5e7eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.chevron-toggle-btn:hover {
+    border-color: #ff4d8d;
+    color: #ffffff;
+    background: rgba(255, 77, 141, 0.15);
+}
+
+.chevron-toggle-btn svg {
+    transform: rotate(180deg); /* Restrânsă -> privește în dreapta (›) */
+    transition: transform 0.22s ease;
+}
+
+.chevron-toggle-btn.expanded svg {
+    transform: rotate(90deg); /* Deschisă -> privește în jos (⌄) */
+}
+
+/* ==========================================================================
+   ECRAN DE ÎNCĂRCARE (FORMAT VERTICAL CA READER-UL / TELEFONUL)
+   ========================================================================== */
+#fanry-splash-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background-color: #0b0b12; /* Fundalul închis pe margini pe desktop */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#fanry-splash-loader::before {
+    content: "";
+    position: absolute;
+    height: 100vh;
+    height: 100dvh;
+    width: min(100vw, calc(100dvh * 9 / 16));
+    max-width: 480px;
+    background-color: #0e0e16;
+    background-image: url("splash-bg.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.85);
+}
+
+#fanry-splash-loader.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Cerculețul care se rotește peste poza verticală, sub logotipul Fanry */
+.fanry-spinner-ring {
+    position: relative;
+    z-index: 2;
+    margin-top: 190px;
+    width: 50px;
+    height: 50px;
+    border: 4px solid rgba(255, 255, 255, 0.14);
+    border-top-color: #ff4d8d;
+    border-right-color: #a855f7;
+    border-radius: 50%;
+    animation: fanrySpin 0.85s linear infinite;
+    box-shadow: 0 0 20px rgba(255, 77, 141, 0.4);
+}
+
+@keyframes fanrySpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   FIX CONTAINERE DIALOG, NARATOR ȘI ALEGERI ÎN PLAYER (FĂRĂ CONFLICTE)
+   ========================================================================== */
+
+/* 1. Caseta de dialog: NU forțăm display când JS pune display:none! */
+#reader-dialog-box {
+    top: auto !important;
+    height: auto !important;
+    min-height: unset !important;
+    max-height: none !important;
+    bottom: 150px !important;
+    padding: 18px 22px 26px 22px !important;
+    box-sizing: border-box !important;
+}
+
+#reader-dialog-box.side-left,
+#reader-dialog-box.side-right {
+    padding-top: 24px !important;
+    padding-bottom: 26px !important;
+}
+
+#reader-text {
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.45 !important;
+}
+
+/* 2. Textul naratorului: casetă compactă cât textul + text centrat */
+#reader-dialog-box.narrator-center-mode {
+    top: auto !important;
+    bottom: 300px !important;
+    height: auto !important;
+    min-height: unset !important;
+    text-align: center !important;
+    padding: 20px 24px 22px 24px !important;
+}
+
+#reader-dialog-box.narrator-center-mode #reader-text {
+    text-align: center !important;
+    width: 100% !important;
+}
+
+/* 3. Zona de alegeri: păstrăm centrarea containerului în ecran, aliniem textul la stânga */
+#choice-stage-wrapper {
+    top: auto !important;
+    bottom: 150px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: calc(100% - 32px) !important;
+    max-width: 440px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+}
+
+#choice-question-box {
+    display: block !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    padding: 0 5px !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: unset !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+}
+
+#choice-question-text {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    text-align: left !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 1.08rem !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+#reader-choices {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+}
+
+#reader-choices .btn-alegere {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 14px 20px !important;
+    height: auto !important;
+    min-height: unset !important;
+    box-sizing: border-box !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+#reader-choices .btn-alegere:hover {
+    transform: translateX(3px);
+    filter: brightness(1.08);
 }

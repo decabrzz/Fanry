@@ -8,6 +8,19 @@
 </head>
 <body>
 
+    <!-- ECRAN DE ÎNCĂRCARE INDEX (DOAR POZA + CERCULEȚUL) -->
+    <div id="fanry-splash-loader">
+        <div class="fanry-spinner-ring"></div>
+    </div>
+    <script>
+        window.addEventListener("load", () => {
+            setTimeout(() => {
+                const splash = document.getElementById("fanry-splash-loader");
+                if (splash) splash.classList.add("hidden");
+            }, 2000);
+        });
+    </script>
+
     <nav class="navbar" id="main-navbar"></nav>
 
     <header class="hero-section">

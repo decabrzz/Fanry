@@ -6,6 +6,8 @@ const storyId = params.get("id");
 const forceRestart = params.get("restart") === "1";
 const restartChapterParam = parseInt(params.get("restartChapter")) || 0;
 
+const splashLoaderEl = document.getElementById("fanry-splash-loader");
+
 const screenEl = document.getElementById("reader-screen");
 const topTapZone = document.getElementById("top-tap-zone");
 const topBarEl = document.getElementById("reader-top-bar");
@@ -54,8 +56,25 @@ let currentStepIdx = 0;
 let esteLaFinalDeCapitol = false;
 let nextChapterSceneIdx = -1;
 let hideTopBarTimer = null;
+let hideSplashTimer = null;
 
 const STORAGE_KEY = `storycraft_progress_${storyId}`;
+
+// Funcții pentru ecranul de încărcare (poza Fanry + cerculețul rotativ, fără text)
+function arataEcranIncarcare() {
+    clearTimeout(hideSplashTimer);
+    if (splashLoaderEl) {
+        splashLoaderEl.classList.remove("hidden");
+    }
+}
+
+function ascundeEcranIncarcare(delayMs = 1800) {
+    clearTimeout(hideSplashTimer);
+    if (!splashLoaderEl) return;
+    hideSplashTimer = setTimeout(() => {
+        splashLoaderEl.classList.add("hidden");
+    }, delayMs);
+}
 
 function traduceGen(genRaw) {
     const map = {
@@ -145,22 +164,25 @@ function hexToRgba(hex, opacityPercent) {
     return `rgba(${r}, ${g}, ${b}, ${opacityPercent / 100})`;
 }
 
+// Reținem designul curent ca să îl aplicăm și pe fiecare buton de alegere
+let currentNovelDesign = { ...DEFAULT_DESIGN };
+
 function aplicaDesignNuvela(design) {
     const d = { ...DEFAULT_DESIGN, ...(design || {}) };
+    currentNovelDesign = d;
     const bgRgba = hexToRgba(d.boxColor, d.opacity);
 
     dialogBoxEl.style.backgroundColor = bgRgba;
     textEl.style.color = d.textColor;
     speakerEl.style.backgroundColor = d.badgeColor;
 
-    choiceQuestionBox.style.backgroundColor = bgRgba;
-    choiceQuestionText.style.color = d.textColor;
+    // Întrebarea NU are fundal, doar textul curat
+    choiceQuestionBox.style.backgroundColor = "transparent";
+    choiceQuestionBox.style.border = "none";
+    choiceQuestionBox.style.boxShadow = "none";
 
     dialogBoxEl.classList.remove("shape-parchment", "shape-rounded", "shape-pill");
     dialogBoxEl.classList.add(`shape-${d.shape}`);
-
-    choiceQuestionBox.classList.remove("shape-parchment", "shape-rounded", "shape-pill");
-    choiceQuestionBox.classList.add(`shape-${d.shape}`);
 }
 
 function salveazaProgres(capitolFinalizat = 0) {
@@ -235,9 +257,12 @@ function normalizeazaPoveste(raw) {
 }
 
 async function initPlayer() {
+    arataEcranIncarcare();
+
     if (!storyId) {
         textEl.innerText = "Отсутствует ID истории. Нажмите вверху, чтобы вернуться в библиотеку.";
         arataBaraSus();
+        ascundeEcranIncarcare(300);
         return;
     }
 
@@ -246,6 +271,7 @@ async function initPlayer() {
         if (!docSnap.exists()) {
             textEl.innerText = "Эта история не найдена.";
             arataBaraSus();
+            ascundeEcranIncarcare(300);
             return;
         }
 
@@ -256,6 +282,7 @@ async function initPlayer() {
         if (!storyData.scenes || storyData.scenes.length === 0) {
             textEl.innerText = "В этой истории пока нет написанных сцен.";
             arataBaraSus();
+            ascundeEcranIncarcare(300);
             return;
         }
 
@@ -279,10 +306,12 @@ async function initPlayer() {
         }
 
         randeazaPasCurent();
+        ascundeEcranIncarcare(1800);
     } catch (err) {
         console.error(err);
         textEl.innerText = "Ошибка загрузки истории: " + err.message;
         arataBaraSus();
+        ascundeEcranIncarcare(300);
     }
 }
 
@@ -356,10 +385,18 @@ function randeazaPasCurent() {
         choiceStageWrapper.style.display = "flex";
         choiceQuestionText.innerText = pas.text || "Выбери действие:";
 
+        const d = currentNovelDesign;
+        const btnBgRgba = hexToRgba(d.boxColor, d.opacity);
+
         (pas.choices || []).forEach(varianta => {
             const btn = document.createElement("button");
-            btn.className = "btn-alegere";
+            btn.className = `btn-alegere shape-${d.shape}`;
             btn.innerText = varianta.text;
+
+            // Aplicăm stilul ales de creator și pe variantele de răspuns
+            btn.style.backgroundColor = btnBgRgba;
+            btn.style.color = d.textColor;
+
             btn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 navigheazaCatre(varianta.nextStepId);
@@ -458,7 +495,8 @@ function afiseazaEcranFinalCapitol(capitolTerminat = null, idxScenaUrmatorCapito
     if (nextChapterSceneIdx !== -1) {
         btnNextChapter.style.display = "block";
         const nrCapUrmator = Number(storyData.scenes[nextChapterSceneIdx].chapter) || (capTrecut + 1);
-        btnNextChapter.innerText = `▶ Следующая глава (Глава ${nrCapUrmator})`;
+        const titluCapUrmator = storyData.chapterTitles?.[nrCapUrmator] || `Глава ${nrCapUrmator}`;
+        btnNextChapter.innerText = `▶ Следующая глава (${titluCapUrmator})`;
         btnNextChapter.disabled = false;
     } else {
         btnNextChapter.style.display = "none";
@@ -471,20 +509,24 @@ if (btnNextChapter) {
     btnNextChapter.addEventListener("click", (e) => {
         e.stopPropagation();
         if (nextChapterSceneIdx !== -1) {
+            arataEcranIncarcare();
             currentSceneIdx = nextChapterSceneIdx;
             currentStepIdx = 0;
             esteLaFinalDeCapitol = false;
             randeazaPasCurent();
+            ascundeEcranIncarcare(1500);
         }
     });
 }
 
 function reiaDeLaInceput() {
+    arataEcranIncarcare();
     localStorage.removeItem(STORAGE_KEY);
     currentSceneIdx = 0;
     currentStepIdx = 0;
     esteLaFinalDeCapitol = false;
     randeazaPasCurent();
+    ascundeEcranIncarcare(1500);
 }
 
 if (screenEl) {
