@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StoryCraft — Citește și Creează Nuvele Interactive</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Bara de navigare -->
+    <nav class="navbar">
+        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft</a>
+        
+        <div class="user-controls" id="nav-actions">
+            <!-- Se populează dinamic din home.js în funcție de starea de logare -->
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        <!-- Banner principal -->
+        <header class="welcome-banner">
+            <div>
+                <h1>Explorează lumi interactive</h1>
+                <p>Citește nuvele create de comunitate sau scrie propria ta poveste cu alegeri.</p>
+            </div>
+            <button id="create-cta-btn" class="btn-primary" style="width: auto; padding: 12px 24px;">
+                ✍️ Creează o poveste
+            </button>
+        </header>
+
+        <!-- Bară de căutare și filtre -->
+        <div class="filter-bar">
+            <input type="text" id="search-input" class="search-box" placeholder="🔍 Caută după titlu, autor sau cuvinte cheie...">
+            
+            <div class="genre-filters" id="genre-filters">
+                <button class="filter-chip active" data-genre="Toate">Toate</button>
+                <button class="filter-chip" data-genre="Romantism">💖 Romantism</button>
+                <button class="filter-chip" data-genre="Fantasy">🔮 Fantasy</button>
+                <button class="filter-chip" data-genre="Mister / Thriller">🕵️ Mister / Thriller</button>
+                <button class="filter-chip" data-genre="Dramă">🎭 Dramă</button>
+            </div>
+        </div>
+
+        <!-- Grid-ul cu toate poveștile -->
+        <section>
+            <div id="public-stories-grid" class="grid-povesti">
+                <p class="empty-state">Se încarcă biblioteca de povești...</p>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="home.js"></script>
+</body>
+</html>

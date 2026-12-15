@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StoryCraft — Cititor Nuvelă</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="player-body">
+
+    <nav class="navbar">
+        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft</a>
+        <div class="user-controls">
+            <span id="player-story-title" class="scene-count" style="font-size: 0.9rem; color: #f3f4f6;">Se încarcă...</span>
+            <a href="index.html" class="btn-logout" style="text-decoration: none;">← Bibliotecă</a>
+        </div>
+    </nav>
+
+    <main class="reader-wrapper">
+        <div class="telefon-container" id="reader-screen">
+            
+            <!-- HUD Sus -->
+            <div class="hud-top">
+                <span class="scene-location-badge" id="hud-scene-name">Scena 1</span>
+                <button type="button" id="restart-story-btn" class="btn-iesire" title="Reia povestea de la început">
+                    ↺ De la început
+                </button>
+            </div>
+
+            <!-- Personajul (se poziționează automat stânga sau dreapta) -->
+            <div class="personaj-container" id="reader-char-stage">
+                <img id="reader-char-img" src="" alt="Personaj" style="display: none;">
+            </div>
+
+            <!-- Zona de alegeri -->
+            <div id="reader-choices" class="alegeri-container"></div>
+
+            <!-- Caseta de dialog personalizabilă -->
+            <div class="rc-dialog-box shape-parchment side-center" id="reader-dialog-box">
+                <div class="rc-speaker-tag" id="reader-speaker" style="display: none;">Nume</div>
+                <p class="rc-dialog-text" id="reader-text">Se încarcă povestea...</p>
+                <span class="indicator-continua" id="reader-next-hint">Apasă pentru a continua ▾</span>
+            </div>
+
+        </div>
+    </main>
+
+    <script type="module" src="player.js"></script>
+</body>
+</html>

@@ -1,0 +1,1109 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+    background-color: #0d0d14;
+    color: #f3f4f6;
+    min-height: 100vh;
+}
+
+/* --- PAGINA DE AUTENTIFICARE --- */
+.auth-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: radial-gradient(circle at top, #1f1635 0%, #0d0d14 70%);
+}
+
+.auth-card {
+    background: #161622;
+    border: 1px solid #2a2a3d;
+    border-radius: 20px;
+    padding: 36px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.brand-badge {
+    display: inline-block;
+    background: rgba(255, 77, 141, 0.15);
+    color: #ff4d8d;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+}
+
+.auth-header h1 {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+}
+
+.auth-header p {
+    color: #9ca3af;
+    font-size: 0.9rem;
+}
+
+/* Tab-uri */
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #0d0d14;
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.tab-btn {
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    padding: 10px;
+    border-radius: 9px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.tab-btn.active {
+    background: #252538;
+    color: #ffffff;
+}
+
+/* Formular */
+.input-group {
+    margin-bottom: 16px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: #d1d5db;
+    margin-bottom: 6px;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 12px 14px;
+    background: #0d0d14;
+    border: 1px solid #2e2e42;
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.input-group input:focus {
+    border-color: #ff4d8d;
+}
+
+.error-msg {
+    color: #f87171;
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+    min-height: 18px;
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #ff4d8d, #d946ef);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn-primary:hover {
+    opacity: 0.92;
+}
+
+.btn-primary:active {
+    transform: scale(0.99);
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 20px 0;
+    color: #6b7280;
+    font-size: 0.8rem;
+}
+
+.divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid #2a2a3d;
+}
+
+.divider span {
+    padding: 0 12px;
+}
+
+.btn-google {
+    width: 100%;
+    padding: 11px;
+    background: #ffffff;
+    color: #1f2937;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-google:hover {
+    background: #f3f4f6;
+}
+
+.btn-google img {
+    width: 18px;
+    height: 18px;
+}
+
+/* --- DASHBOARD (DUPĂ LOGARE) --- */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 32px;
+    background: #161622;
+    border-bottom: 1px solid #2a2a3d;
+}
+
+.logo {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #ff4d8d;
+}
+
+.user-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.user-badge {
+    font-size: 0.9rem;
+    color: #d1d5db;
+    background: #252538;
+    padding: 6px 14px;
+    border-radius: 999px;
+}
+
+.btn-logout {
+    background: transparent;
+    border: 1px solid #4b5563;
+    color: #d1d5db;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-logout:hover {
+    border-color: #f87171;
+    color: #f87171;
+}
+
+.dashboard-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 20px;
+}
+
+.welcome-banner {
+    background: linear-gradient(135deg, #1e1b38, #161622);
+    border: 1px solid #2e2e48;
+    border-radius: 16px;
+    padding: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 32px;
+}
+
+.welcome-banner p {
+    color: #9ca3af;
+    margin-top: 4px;
+}
+
+.dashboard-sections {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 768px) {
+    .dashboard-sections {
+        grid-template-columns: 1fr;
+    }
+}
+
+.section-box {
+    background: #161622;
+    border: 1px solid #2a2a3d;
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.section-box h2 {
+    font-size: 1.15rem;
+    margin-bottom: 12px;
+}
+
+.empty-state {
+    color: #6b7280;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+/* --- STILURI EDITOR & CARDURI POVEȘTI --- */
+.custom-select, .custom-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: #0d0d14;
+    border: 1px solid #2e2e42;
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 0.95rem;
+    outline: none;
+    resize: vertical;
+}
+
+.custom-select:focus, .custom-textarea:focus {
+    border-color: #ff4d8d;
+}
+
+.scene-card {
+    background: #0d0d14;
+    border: 1px solid #2a2a3d;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.scene-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    color: #ff4d8d;
+}
+
+.btn-remove-scene {
+    background: rgba(248, 113, 113, 0.15);
+    color: #f87171;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.stories-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.story-item-card {
+    background: #0d0d14;
+    border: 1px solid #2a2a3d;
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 0.2s;
+}
+
+.story-item-card:hover {
+    border-color: #ff4d8d;
+}
+
+.story-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.genre-pill {
+    background: rgba(255, 77, 141, 0.15);
+    color: #ff4d8d;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.scene-count {
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.story-meta {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    margin: 4px 0 8px 0;
+}
+
+.story-desc-preview {
+    font-size: 0.88rem;
+    color: #d1d5db;
+    line-height: 1.4;
+}
+
+/* --- CĂUTARE ȘI FILTRE PE PAGINA PRINCIPALĂ --- */
+.filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.search-box {
+    width: 100%;
+    padding: 14px 18px;
+    background: #161622;
+    border: 1px solid #2a2a3d;
+    border-radius: 12px;
+    color: #ffffff;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.search-box:focus {
+    border-color: #ff4d8d;
+}
+
+.genre-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-chip {
+    background: #161622;
+    border: 1px solid #2a2a3d;
+    color: #d1d5db;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.filter-chip:hover {
+    border-color: #ff4d8d;
+}
+
+.filter-chip.active {
+    background: #ff4d8d;
+    border-color: #ff4d8d;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.grid-povesti {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.logo {
+    transition: opacity 0.2s;
+}
+
+.logo:hover {
+    opacity: 0.85;
+}
+
+.user-badge {
+    border: 1px solid transparent;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.user-badge:hover {
+    border-color: #ff4d8d;
+    background: #2e2e46;
+}
+
+/* --- BUTOANE EDITARE / ȘTERGERE ÎN DASHBOARD --- */
+.card-actions-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #252538;
+}
+
+.btn-edit {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    background: #252538;
+    color: #ffffff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.btn-edit:hover {
+    background: #ff4d8d;
+}
+
+.btn-delete {
+    background: rgba(248, 113, 113, 0.12);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.25);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-delete:hover {
+    background: #f87171;
+    color: #ffffff;
+}
+
+/* --- STUDIO AVANSAT: SCENE, PAȘI ȘI RAMIFICAȚII --- */
+.grid-2-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+@media (max-width: 650px) {
+    .grid-2-cols {
+        grid-template-columns: 1fr;
+    }
+}
+
+.scene-builder-box {
+    background: #11111a;
+    border: 2px solid #2e2e48;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 24px;
+}
+
+.scene-builder-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.scene-badge {
+    background: #ff4d8d;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.scene-name-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed #4b5563;
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 600;
+    padding: 4px 6px;
+    width: 100%;
+    outline: none;
+}
+
+.scene-name-input:focus {
+    border-bottom-color: #ff4d8d;
+}
+
+.scene-bg-bar {
+    display: flex;
+    gap: 14px;
+    background: #181826;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.steps-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.step-item {
+    background: #181824;
+    border-left: 4px solid #6b7280;
+    border-radius: 10px;
+    padding: 14px;
+}
+
+.step-type-narrator {
+    border-left-color: #a78bfa;
+}
+
+.step-type-dialog {
+    border-left-color: #38bdf8;
+}
+
+.step-type-choice {
+    border-left-color: #ff4d8d;
+    background: #1d1626;
+}
+
+.step-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+    color: #d1d5db;
+}
+
+.btn-remove-step {
+    background: transparent;
+    border: none;
+    color: #f87171;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.add-step-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px dashed #2e2e48;
+    font-size: 0.85rem;
+    color: #9ca3af;
+}
+
+.btn-step-type {
+    background: #252538;
+    border: 1px solid #3f3f5f;
+    color: #ffffff;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-step-type:hover {
+    border-color: #ff4d8d;
+    background: #2f233b;
+}
+
+/* Ramificații (Variante de alegere) */
+.choices-builder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.choice-branch-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+}
+
+@media (max-width: 650px) {
+    .choice-branch-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.choice-branch-row input {
+    padding: 10px 12px;
+    background: #0d0d14;
+    border: 1px solid #2e2e42;
+    border-radius: 8px;
+    color: white;
+    font-size: 0.9rem;
+}
+
+.btn-add-choice {
+    align-self: flex-start;
+    background: rgba(255, 77, 141, 0.15);
+    color: #ff4d8d;
+    border: 1px dashed #ff4d8d;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    margin-top: 4px;
+}
+
+.btn-del-choice {
+    background: rgba(248, 113, 113, 0.15);
+    color: #f87171;
+    border: none;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* --- BANCA DE PERSONAJE ȘI LOCAȚII (ASSETS) --- */
+.assets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.asset-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #0d0d14;
+    border: 1px solid #2a2a3d;
+    border-radius: 12px;
+    padding: 10px;
+}
+
+.asset-preview {
+    width: 54px;
+    height: 54px;
+    border-radius: 10px;
+    background: #1c1c2b;
+    border: 1px solid #32324a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 1.4rem;
+}
+
+.asset-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.asset-fields {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.asset-fields input[type="text"] {
+    width: 100%;
+    padding: 7px 10px;
+    background: #161622;
+    border: 1px solid #2e2e42;
+    border-radius: 7px;
+    color: #ffffff;
+    font-size: 0.85rem;
+    outline: none;
+}
+
+.asset-fields input[type="text"]:focus {
+    border-color: #ff4d8d;
+}
+
+.asset-upload-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.btn-upload-mini {
+    background: #252538;
+    border: 1px solid #3f3f5f;
+    color: #f3f4f6;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.2s;
+}
+
+.btn-upload-mini:hover {
+    background: #ff4d8d;
+    border-color: #ff4d8d;
+}
+
+.btn-del-asset {
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 4px;
+    transition: color 0.2s;
+}
+
+.btn-del-asset:hover {
+    color: #f87171;
+}
+
+/* --- PLAYER / READER NUVELE (STIL ROMANCE CLUB) --- */
+.reader-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px 14px;
+    min-height: calc(100vh - 70px);
+}
+
+.telefon-container {
+    width: 100%;
+    max-width: 420px;
+    height: 720px;
+    max-height: 85vh;
+    border-radius: 26px;
+    border: 3px solid #2e2e48;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(180deg, #1e1b4b, #311042);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    transition: background 0.4s ease;
+}
+
+.hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0) 100%);
+    z-index: 10;
+}
+
+.scene-location-badge {
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: rgba(15, 15, 25, 0.75);
+    backdrop-filter: blur(6px);
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #e5e7eb;
+}
+
+.btn-iesire {
+    background: rgba(15, 15, 25, 0.75);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #f3f4f6;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-iesire:hover {
+    border-color: #ff4d8d;
+    color: #ff4d8d;
+}
+
+.personaj-container {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.personaj-container img {
+    max-height: 88%;
+    max-width: 92%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.6));
+    animation: fadeInChar 0.25s ease-out;
+}
+
+@keyframes fadeInChar {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.alegeri-container {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 88%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 20;
+}
+
+.btn-alegere {
+    background: rgba(18, 18, 30, 0.94);
+    backdrop-filter: blur(8px);
+    border: 2px solid #ff4d8d;
+    color: #ffffff;
+    padding: 14px 16px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-align: center;
+    transition: transform 0.15s, background-color 0.2s;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+}
+
+.btn-alegere:hover {
+    background: #ff4d8d;
+    transform: scale(1.02);
+}
+
+.dialog-box {
+    background: rgba(13, 13, 22, 0.92);
+    backdrop-filter: blur(10px);
+    margin: 14px;
+    padding: 22px 18px 28px 18px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    min-height: 155px;
+    cursor: pointer;
+    z-index: 15;
+    position: relative;
+    user-select: none;
+    box-shadow: 0 -5px 30px rgba(0, 0, 0, 0.5);
+}
+
+.dialog-box.narrator-mode {
+    border-color: rgba(167, 139, 250, 0.35);
+    background: rgba(20, 16, 36, 0.92);
+}
+
+.dialog-box.narrator-mode .text-replica {
+    font-style: italic;
+    color: #e2e8f0;
+}
+
+.nume-vorbitor {
+    position: absolute;
+    top: -14px;
+    left: 18px;
+    background: linear-gradient(135deg, #ff4d8d, #d946ef);
+    color: #ffffff;
+    padding: 4px 14px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    box-shadow: 0 4px 12px rgba(255, 77, 141, 0.4);
+}
+
+.text-replica {
+    line-height: 1.55;
+    font-size: 0.98rem;
+    color: #f9fafb;
+}
+
+.indicator-continua {
+    position: absolute;
+    bottom: 9px;
+    right: 16px;
+    font-size: 0.75rem;
+    color: #ff85b3;
+    opacity: 0.9;
+}
+
+/* --- SETĂRI DESIGN NUVELĂ (EDITOR) --- */
+.btn-settings-toggle {
+    background: #252538;
+    border: 1px solid #3f3f5f;
+    color: #ffffff;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-settings-toggle:hover, .btn-settings-toggle.active {
+    border-color: #ff4d8d;
+    background: rgba(255, 77, 141, 0.18);
+}
+
+.settings-panel-hidden {
+    display: none;
+}
+
+.grid-3-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+}
+
+.color-picker-inp {
+    width: 100%;
+    height: 40px;
+    padding: 2px;
+    background: #0d0d14;
+    border: 1px solid #2e2e42;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.design-preview-stage {
+    background: linear-gradient(180deg, #1f2421, #2c3531);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    border: 1px solid #2e2e48;
+    min-height: 170px;
+}
+
+/* --- POZIȚIONARE PERSONAJE STÂNGA / DREAPTA --- */
+.personaj-container.char-left {
+    justify-content: flex-start;
+    padding-left: 12px;
+}
+
+.personaj-container.char-right {
+    justify-content: flex-end;
+    padding-right: 12px;
+}
+
+.personaj-container.char-left img,
+.personaj-container.char-right img {
+    max-width: 78%;
+    max-height: 85%;
+}
+
+/* --- CASETĂ DE DIALOG PERSONALIZABILĂ (STIL ROMANCE CLUB) --- */
+.rc-dialog-box {
+    margin: 0 14px 16px 14px;
+    padding: 22px 18px 26px 18px;
+    min-height: 140px;
+    cursor: pointer;
+    z-index: 15;
+    position: relative;
+    user-select: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    transition: background-color 0.2s, border-radius 0.2s;
+}
+
+/* Forme disponibile */
+.rc-dialog-box.shape-parchment {
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.rc-dialog-box.shape-rounded {
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.rc-dialog-box.shape-pill {
+    border-radius: 30px;
+    padding-left: 24px;
+    padding-right: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Eticheta numelui vorbitorului */
+.rc-speaker-tag {
+    position: absolute;
+    top: -15px;
+    color: #ffffff;
+    padding: 5px 18px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 0.3px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    border-radius: 4px;
+    transition: left 0.2s, right 0.2s, background-color 0.2s;
+}
+
+.rc-dialog-box.shape-rounded .rc-speaker-tag,
+.rc-dialog-box.shape-pill .rc-speaker-tag {
+    border-radius: 999px;
+}
+
+/* Aliniere etichetă + codiță în funcție de Protagonist (Stânga) vs Alt Personaj (Dreapta) */
+.rc-dialog-box.side-left .rc-speaker-tag {
+    left: 16px;
+    right: auto;
+}
+
+.rc-dialog-box.side-right .rc-speaker-tag {
+    right: 16px;
+    left: auto;
+}
+
+/* Codița tip bulă de vorbire (doar la stilul pergament/RC) */
+.rc-dialog-box.shape-parchment.side-left::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 135px;
+    border-width: 0 0 12px 14px;
+    border-style: solid;
+    border-color: transparent transparent inherit transparent;
+    filter: brightness(0.95);
+}
+
+.rc-dialog-box.shape-parchment.side-right::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    right: 135px;
+    border-width: 0 14px 12px 0;
+    border-style: solid;
+    border-color: transparent transparent inherit transparent;
+    filter: brightness(0.95);
+}
+
+.rc-dialog-text {
+    line-height: 1.5;
+    font-size: 0.98rem;
+    font-weight: 500;
+}
+
+.rc-dialog-box.narrator-mode .rc-dialog-text {
+    font-style: italic;
+}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StoryCraft — Autentificare</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body">
+
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="brand-badge">✨ StoryCraft</span>
+            <h1 id="auth-title">Bine ai revenit</h1>
+            <p id="auth-subtitle">Conectează-te pentru a citi sau a crea povești interactive.</p>
+        </div>
+
+        <!-- Tab-uri Login / Register -->
+        <div class="auth-tabs">
+            <button id="tab-login" class="tab-btn active" type="button">Autentificare</button>
+            <button id="tab-register" class="tab-btn" type="button">Cont Nou</button>
+        </div>
+
+        <!-- Formular Email & Parolă -->
+        <form id="auth-form">
+            <div class="input-group" id="group-username" style="display: none;">
+                <label for="username">Nume de autor</label>
+                <input type="text" id="username" placeholder="Ex: Elena">
+            </div>
+
+            <div class="input-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="nume@exemplu.com" required>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Parolă</label>
+                <input type="password" id="password" placeholder="Minim 6 caractere" required>
+            </div>
+ 
+            <p id="auth-error" class="error-msg"></p>
+
+            <button type="submit" id="submit-btn" class="btn-primary">Intră în cont</button>
+        </form>
+
+        <div class="divider"><span>sau</span></div>
+
+        <!-- Autentificare cu Google -->
+        <button id="google-btn" type="button" class="btn-google">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+            Continuă cu Google
+        </button>
+    </div>
+
+    <script type="module" src="auth.js"></script>
+</body>
+</html>

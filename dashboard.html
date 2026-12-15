@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StoryCraft — Studio & Bibliotecă</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft</a>
+        <div class="user-controls">
+            <a href="dashboard.html" id="user-display" class="user-badge" style="text-decoration: none;">Se încarcă...</a>
+            <button id="logout-btn" class="btn-logout">Deconectare</button>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        <header class="welcome-banner">
+            <div>
+                <h1 id="welcome-text">Salut!</h1>
+                <p>Creează-ți propria nuvelă interactivă sau explorează poveștile comunității.</p>
+            </div>
+            <a href="editor.html" class="btn-primary" style="width: auto; padding: 12px 24px; text-decoration: none; display: inline-block;">
+                + Creează o poveste nouă
+            </a>
+        </header>
+
+        <section class="dashboard-sections">
+            <div class="section-box">
+                <h2>✍️ Poveștile mele (Studio)</h2>
+                <div id="my-stories-list" class="stories-list">
+                    <p class="empty-state">Se încarcă poveștile tale...</p>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <h2>📚 Bibliotecă Comunitate</h2>
+                <div id="community-stories-list" class="stories-list">
+                    <p class="empty-state">Se încarcă biblioteca...</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>

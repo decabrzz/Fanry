@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StoryCraft — Studio Creație & Editare</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo" style="text-decoration: none;">✨ StoryCraft Studio</a>
+        <div class="user-controls">
+            <a href="dashboard.html" id="user-display" class="user-badge" style="text-decoration: none;">Se încarcă...</a>
+            <button id="logout-btn" class="btn-logout">Deconectare</button>
+        </div>
+    </nav>
+
+    <main class="dashboard-container" style="max-width: 960px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+            <h1 id="editor-page-title">✍️ Creează o nuvelă nouă</h1>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" id="toggle-settings-btn" class="btn-settings-toggle">
+                    ⚙️ Setări Design Nuvelă
+                </button>
+                <a href="dashboard.html" class="btn-logout" style="text-decoration: none; display: flex; align-items: center;">← Dashboard</a>
+            </div>
+        </div>
+
+        <!-- PANOU PLIABIL: SETĂRI GENERALE DE DESIGN (ÎNCHIS INIȚIAL) -->
+        <div id="novel-settings-panel" class="section-box settings-panel-hidden" style="margin-bottom: 24px; border-color: #ff4d8d;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h2>⚙️ Setări Design Casetă de Dialog</h2>
+                <button type="button" id="reset-design-btn" class="btn-step-type">↺ Resetează la implicit</button>
+            </div>
+            <p class="empty-state" style="margin-bottom: 16px;">Personalizează cum va arăta caseta de dialog și textul pentru cititorii acestei nuvele.</p>
+
+            <div class="grid-2-cols">
+                <!-- Controale Culori și Formă -->
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div class="input-group" style="margin-bottom: 0;">
+                        <label for="design-shape">Forma casetei de dialog</label>
+                        <select id="design-shape" class="custom-select">
+                            <option value="parchment">📜 Pergament / Dreptunghiulară cu codiță (Stil RC)</option>
+                            <option value="rounded">💎 Rotunjită Modernă</option>
+                            <option value="pill">💊 Capsulă (Colțuri foarte rotunjite)</option>
+                        </select>
+                    </div>
+
+                    <div class="grid-3-cols">
+                        <div class="input-group" style="margin-bottom: 0;">
+                            <label for="design-box-color">Fundal casetă</label>
+                            <input type="color" id="design-box-color" class="color-picker-inp" value="#d6d6dc">
+                        </div>
+                        <div class="input-group" style="margin-bottom: 0;">
+                            <label for="design-text-color">Culoare text</label>
+                            <input type="color" id="design-text-color" class="color-picker-inp" value="#181820">
+                        </div>
+                        <div class="input-group" style="margin-bottom: 0;">
+                            <label for="design-badge-color">Etichetă nume</label>
+                            <input type="color" id="design-badge-color" class="color-picker-inp" value="#1e222d">
+                        </div>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom: 0;">
+                        <label for="design-opacity">Opacitate casetă: <span id="opacity-val-label">95%</span></label>
+                        <input type="range" id="design-opacity" min="50" max="100" value="95" style="width: 100%; accent-color: #ff4d8d;">
+                    </div>
+                </div>
+
+                <!-- Previzualizare Live -->
+                <div class="design-preview-stage">
+                    <span style="font-size: 0.75rem; color: #9ca3af; margin-bottom: 18px; display: block;">Previzualizare live:</span>
+                    <div id="live-preview-box" class="rc-dialog-box shape-parchment side-left">
+                        <div id="live-preview-badge" class="rc-speaker-tag">Lada</div>
+                        <p id="live-preview-text" class="rc-dialog-text">De ce abia acum îmi spui adevărul?</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. DETALII GENERALE -->
+        <div class="section-box" style="margin-bottom: 24px;">
+            <h2>1. Detaliile Nuvelei</h2>
+            <div class="grid-2-cols" style="margin-top: 14px;">
+                <div class="input-group">
+                    <label for="story-title">Titlul poveștii</label>
+                    <input type="text" id="story-title" placeholder="Ex: Secretele Palatului de Cleștar" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="story-genre">Genul</label>
+                    <select id="story-genre" class="custom-select">
+                        <option value="Romantism">💖 Romantism</option>
+                        <option value="Fantasy">🔮 Fantasy</option>
+                        <option value="Mister / Thriller">🕵️ Mister / Thriller</option>
+                        <option value="Dramă">🎭 Dramă</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="input-group" style="margin-bottom: 0;">
+                <label for="story-desc">Descriere scurtă (sinopsis)</label>
+                <textarea id="story-desc" rows="2" class="custom-textarea" placeholder="Despre ce este vorba în povestea ta?"></textarea>
+            </div>
+        </div>
+
+        <!-- 2. BANCA DE RESURSE: PERSONAJE & LOCAȚII -->
+        <div class="grid-2-cols" style="margin-bottom: 24px; align-items: start;">
+            <div class="section-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h2>2. Personajele</h2>
+                    <button type="button" id="add-char-btn" class="tab-btn active" style="padding: 7px 12px; font-size: 0.85rem;">
+                        + Personaj
+                    </button>
+                </div>
+                <p class="empty-state" style="margin-bottom: 14px;">Adaugă personajele și pozele lor (recomandat PNG transparent).</p>
+                <div id="characters-list" class="assets-list"></div>
+            </div>
+
+            <div class="section-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h2>3. Locații (Fundaluri)</h2>
+                    <button type="button" id="add-bg-btn" class="tab-btn active" style="padding: 7px 12px; font-size: 0.85rem;">
+                        + Locație
+                    </button>
+                </div>
+                <p class="empty-state" style="margin-bottom: 14px;">Adaugă locațiile poveștii și pozele lor de fundal.</p>
+                <div id="backgrounds-list" class="assets-list"></div>
+            </div>
+        </div>
+
+        <!-- 4. SCENELE ȘI RAMIFICAȚIILE -->
+        <div class="section-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h2>4. Scene, Dialoguri și Ramificații</h2>
+                    <p class="empty-state">Pentru fiecare scenă alegi locația și protagonistul (stânga); restul personajelor vor apărea în dreapta.</p>
+                </div>
+                <button type="button" id="add-scene-btn" class="btn-primary" style="width: auto; padding: 10px 18px;">
+                    + Adaugă Scenă Nouă
+                </button>
+            </div>
+
+            <div id="scenes-container"></div>
+
+            <p id="editor-status" class="error-msg" style="margin-top: 14px;"></p>
+
+            <button type="button" id="save-story-btn" class="btn-primary" style="margin-top: 12px; font-size: 1.05rem; padding: 14px;">
+                💾 Salvează Nuvela
+            </button>
+        </div>
+    </main>
+
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="editor.js"></script>
+</body>
+</html>
