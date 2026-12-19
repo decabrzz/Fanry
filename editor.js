@@ -961,6 +961,7 @@ document.getElementById("save-draft-btn").addEventListener("click", async () => 
                 backgrounds,
                 chapterTitles: titlesMap,
                 scenes: [],
+                status: "draft",
                 authorId: currentUser.uid,
                 authorName: currentUser.displayName || currentUser.email.split("@")[0],
                 createdAt: serverTimestamp()
@@ -1094,6 +1095,7 @@ document.getElementById("story-form").addEventListener("submit", async (e) => {
         backgrounds,
         chapterTitles: finalTitlesMap,
         scenes: flatScenes,
+        status: "published",
         authorId: currentUser.uid,
         authorName: currentUser.displayName || currentUser.email.split("@")[0]
     };

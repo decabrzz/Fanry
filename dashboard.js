@@ -319,8 +319,12 @@ async function incarcaDashboard(user) {
             myStoriesListCache.push(story);
 
             const nrScene = story.scenes?.length || 0;
-            const genTradus = traduceGen(story.genre);
+            // Dacă nuvela este încă ciornă și nu are nicio scenă publicată, o arătăm doar la secțiunea Черновики
+            if (story.status === "draft" && nrScene === 0) {
+                return;
+            }
 
+            const genTradus = traduceGen(story.genre);
             const myCard = document.createElement("div");
             myCard.className = "story-item-card";
             myCard.innerHTML = `
@@ -510,6 +514,7 @@ async function publicaCapitolDinCiorna(uid, storyId, chapterNumber) {
         backgrounds: draftEntry.backgrounds || publishedData.backgrounds,
         chapterTitles: mergedChapterTitles,
         scenes: mergedScenes,
+        status: "published", // ← Devine publicată când publici primul ei capitol
         updatedAt: serverTimestamp()
     });
 

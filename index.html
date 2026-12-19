@@ -1,11 +1,18 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fanry — Читайте и создавайте интерактивные новеллы</title>
+    <title>Fanry — Студия интерактивных историй и визуальных новелл</title>
+    <meta name="description"
+        content="Fanry — платформа для создания и чтения интерактивных историй, фанфиков и визуальных новелл с выборами. Читай и пиши свои сюжеты бесплатно.">
+    <meta name="keywords" content="Fanry, FanR, интерактивные истории, визуальные новеллы, фанфики, создать новеллу">
+    <meta name="robots" content="index, follow">
+    <meta name="google-site-verification" content="3LICk8CUpzqUzrlesLd4m3eyhvE5RiKLvqx7DYUE0wo" />
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
     <!-- ECRAN DE ÎNCĂRCARE INDEX (DOAR POZA + CERCULEȚUL) -->
@@ -35,7 +42,8 @@
                     <span>Выбери свою судьбу.</span>
                 </h1>
                 <p class="hero-subtitle">
-                    Открывай захватывающие визуальные новеллы от сообщества или воплоти в жизнь собственных персонажей и сюжетные повороты.
+                    Открывай захватывающие визуальные новеллы от сообщества или воплоти в жизнь собственных персонажей и
+                    сюжетные повороты.
                 </p>
                 <div class="hero-cta-wrapper">
                     <button id="create-cta-btn" class="btn-primary hero-btn">
@@ -51,7 +59,8 @@
         <div class="search-filter-wrapper">
             <div class="search-bar-unified">
                 <span class="search-icon-left" aria-hidden="true">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
@@ -60,7 +69,8 @@
                 <input type="text" id="search-input" placeholder="Поиск по названию, автору или ключевым словам...">
 
                 <button type="button" id="toggle-filter-btn" class="filter-icon-right" title="Фильтровать новеллы">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
                         <line x1="4" y1="6" x2="20" y2="6"></line>
                         <line x1="7" y1="12" x2="17" y2="12"></line>
                         <line x1="10" y1="18" x2="14" y2="18"></line>
@@ -73,25 +83,33 @@
             <div id="filter-dashboard-panel" class="filter-dashboard-panel" style="display: none;">
                 <div class="filter-panel-header">
                     <span>🎛️ Фильтр новелл</span>
-                    <button type="button" id="clear-all-filters-btn" class="btn-clear-filters">✕ Сбросить все фильтры</button>
+                    <button type="button" id="clear-all-filters-btn" class="btn-clear-filters">✕ Сбросить все
+                        фильтры</button>
                 </div>
 
                 <div class="filter-group-block">
                     <span class="filter-group-label">Жанр</span>
                     <div class="filter-tags-row">
-                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Романтика">💖 Романтика</button>
-                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Фэнтези">🔮 Фэнтези</button>
-                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Мистика / Триллер">🕵️ Мистика / Триллер</button>
-                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Драма">🎭 Драма</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Романтика">💖
+                            Романтика</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Фэнтези">🔮
+                            Фэнтези</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre"
+                            data-value="Мистика / Триллер">🕵️ Мистика / Триллер</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="genre" data-value="Драма">🎭
+                            Драма</button>
                     </div>
                 </div>
 
                 <div class="filter-group-block">
                     <span class="filter-group-label">Статус и предпочтения</span>
                     <div class="filter-tags-row">
-                        <button type="button" class="filter-tag-btn" data-filter-type="status" data-value="finished">✅ Завершена</button>
-                        <button type="button" class="filter-tag-btn" data-filter-type="status" data-value="unfinished">⏳ В процессе</button>
-                        <button type="button" class="filter-tag-btn" data-filter-type="liked" data-value="true">♥ Понравившиеся</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="status" data-value="finished">✅
+                            Завершена</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="status" data-value="unfinished">⏳
+                            В процессе</button>
+                        <button type="button" class="filter-tag-btn" data-filter-type="liked" data-value="true">♥
+                            Понравившиеся</button>
                     </div>
                 </div>
             </div>
@@ -131,7 +149,8 @@
 
             <div class="rc-card-actions" style="margin-top: 16px;">
                 <button type="button" id="detail-action-btn" class="rc-play-btn">▶ Начать</button>
-                <button type="button" id="detail-restart-btn" class="rc-restart-icon-btn" title="Параметры перезапуска">↺</button>
+                <button type="button" id="detail-restart-btn" class="rc-restart-icon-btn"
+                    title="Параметры перезапуска">↺</button>
             </div>
         </div>
     </div>
@@ -141,12 +160,15 @@
         <div class="mini-modal-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <h3 style="font-size: 1.1rem; color: #ffffff;">↺ Начать заново</h3>
-                <button type="button" id="close-restart-modal" class="btn-del-asset" style="font-size: 1.2rem;">✕</button>
+                <button type="button" id="close-restart-modal" class="btn-del-asset"
+                    style="font-size: 1.2rem;">✕</button>
             </div>
-            <p id="restart-modal-subtitle" class="empty-state" style="margin-bottom: 16px;">Выберите, откуда вы хотите начать историю заново:</p>
-            
+            <p id="restart-modal-subtitle" class="empty-state" style="margin-bottom: 16px;">Выберите, откуда вы хотите
+                начать историю заново:</p>
+
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button type="button" id="btn-restart-last-chapter" class="btn-primary" style="background: #252538; border: 1px solid #ff4d8d;">
+                <button type="button" id="btn-restart-last-chapter" class="btn-primary"
+                    style="background: #252538; border: 1px solid #ff4d8d;">
                     📖 Перепройти только последнюю главу
                 </button>
                 <button type="button" id="btn-restart-whole-story" class="btn-primary">
@@ -158,4 +180,5 @@
 
     <script type="module" src="home.js"></script>
 </body>
+
 </html>
