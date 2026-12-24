@@ -246,6 +246,10 @@ async function incarcaPovestiPublice() {
         toatePovestile = [];
         snapshot.forEach((doc) => {
             const data = doc.data();
+            // Nu afișăm pe pagina principală nuvelele salvate în ciornă
+            if (data.status === "draft") {
+                return;
+            }
             toatePovestile.push({
                 id: doc.id,
                 ...data,

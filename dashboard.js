@@ -288,7 +288,6 @@ async function incarcaDashboard(user) {
     const draftsList = document.getElementById("drafts-stories-list");
 
     try {
-        // Căutăm direct toate poveștile autorului curent (fără orderBy care poate exclude documente fără createdAt)
         const q = query(collection(db, "stories"), where("authorId", "==", user.uid));
         const snapshot = await getDocs(q);
 
@@ -300,13 +299,13 @@ async function incarcaDashboard(user) {
         let myCount = 0;
         let draftNovelsCount = 0;
         const myStoriesMap = {};
+        const shownInDrafts = new Set();
 
         const userDocs = [];
         snapshot.forEach((docSnap) => {
             userDocs.push({ id: docSnap.id, ...docSnap.data() });
         });
 
-        // Sortăm local după createdAt descrescător (cele mai noi primele)
         userDocs.sort((a, b) => {
             const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
             const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
@@ -319,7 +318,6 @@ async function incarcaDashboard(user) {
             myStoriesListCache.push(story);
 
             const nrScene = story.scenes?.length || 0;
-            // Dacă nuvela este încă ciornă și nu are nicio scenă publicată, o arătăm doar la secțiunea Черновики
             if (story.status === "draft" && nrScene === 0) {
                 return;
             }
@@ -335,6 +333,7 @@ async function incarcaDashboard(user) {
                 <h3>${story.title}</h3>
                 <p class="story-desc-preview">${story.description}</p>
                 <div class="card-actions-row">
+                    ${nrScene > 0 ? `<a href="player.html?id=${storyId}" class="btn-edit" style="background: rgba(96,165,250,0.16); color: #93c5fd; border-color: rgba(96,165,250,0.4);">▶ Читать</a>` : ""}
                     <a href="editor.html?id=${storyId}" class="btn-edit">✏️ Редактировать</a>
                     <button class="btn-delete" data-id="${storyId}">🗑️ Удалить</button>
                 </div>
@@ -343,19 +342,19 @@ async function incarcaDashboard(user) {
             myCount++;
         });
 
-        // Adăugăm în myStoriesListCache și eventualele nuvele care există doar în ciornele locale
+        // 🧹 Ștergem automat din localStorage ciornele care nu mai există în Firebase
+        let draftsCleaned = false;
         Object.keys(allDrafts).forEach((storyId) => {
-            const draftEntry = allDrafts[storyId];
-            if (draftEntry && !myStoriesMap[storyId]) {
-                myStoriesListCache.push({
-                    id: storyId,
-                    title: draftEntry.title || "Без названия",
-                    genre: draftEntry.genre || "Драма",
-                    description: draftEntry.description || ""
-                });
+            if (!myStoriesMap[storyId]) {
+                delete allDrafts[storyId];
+                draftsCleaned = true;
             }
         });
+        if (draftsCleaned) {
+            saveAllUserDrafts(user.uid, allDrafts);
+        }
 
+        // 1. Nuvelele care au capitole/scene salvate în ciornele locale
         Object.keys(allDrafts).forEach((storyId) => {
             const draftEntry = allDrafts[storyId];
             if (!draftEntry || !Array.isArray(draftEntry.draftScenes) || draftEntry.draftScenes.length === 0) {
@@ -389,6 +388,7 @@ async function incarcaDashboard(user) {
                             <span>${sceneCount} сцен в черновике</span>
                         </div>
                         <div class="draft-chapter-actions">
+                            <a href="player.html?id=${storyId}&preview=draft&chapter=${capNr}" target="_blank" class="btn-edit" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(96,165,250,0.16); color: #93c5fd; border-color: rgba(96,165,250,0.4);">▶ Читать</a>
                             <a href="editor.html?id=${storyId}&draft=1&chapter=${capNr}" class="btn-edit" style="padding: 6px 10px; font-size: 0.8rem;">✏️ Редактировать</a>
                             <button type="button" class="btn-publish-draft-cap" data-story-id="${storyId}" data-chapter="${capNr}">🚀 Опубликовать</button>
                         </div>
@@ -424,7 +424,32 @@ async function incarcaDashboard(user) {
             });
 
             draftsList.appendChild(draftCard);
+            shownInDrafts.add(storyId);
             draftNovelsCount++;
+        });
+
+        // 2. Nuvelele-ciornă din Firestore care încă NU au capitole/scene
+        userDocs.forEach((story) => {
+            const nrScene = story.scenes?.length || 0;
+            if (story.status === "draft" && nrScene === 0 && !shownInDrafts.has(story.id)) {
+                const draftCard = document.createElement("div");
+                draftCard.className = "story-item-card";
+                draftCard.innerHTML = `
+                    <div class="story-item-top">
+                        <span class="genre-pill">${traduceGen(story.genre)}</span>
+                        <span class="draft-count-badge">Черновик • 0 гл.</span>
+                    </div>
+                    <h3>${story.title || "Без названия"}</h3>
+                    <p class="story-desc-preview">${story.description || "Без описания"}</p>
+                    <div class="card-actions-row">
+                        <a href="editor.html?id=${story.id}&newChapter=1" class="btn-edit">+ Новая глава</a>
+                        <a href="editor.html?id=${story.id}" class="btn-edit">✏️ Редактировать</a>
+                        <button class="btn-delete" data-id="${story.id}">🗑️ Удалить</button>
+                    </div>
+                `;
+                draftsList.appendChild(draftCard);
+                draftNovelsCount++;
+            }
         });
 
         document.querySelectorAll(".btn-publish-draft-cap").forEach((btn) => {

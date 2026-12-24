@@ -2250,7 +2250,6 @@ body {
 /* --- RESTAURARE MARGINI & SPAȚIERE PENTRU TOATE PAGINILE --- */
 body:not(.player-fullscreen-body) {
     margin: 0;
-    padding: 0;
     background-color: #0d0d14;
     color: #f3f4f6;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -3574,4 +3573,141 @@ body:not(.player-fullscreen-body) {
 #reader-choices .btn-alegere:hover {
     transform: translateX(3px);
     filter: brightness(1.08);
+}
+
+/* ============================================
+   EMPTY CHAPTERS PLACEHOLDER
+   ============================================ */
+.empty-chapters-placeholder {
+    padding: 22px;
+    border: 1px dashed rgba(255, 77, 141, 0.4);
+    border-radius: 12px;
+    background: rgba(255, 77, 141, 0.05);
+    color: #c8c8dc;
+    text-align: center;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+/* ============================================
+   DRAG & DROP HANDLE + AUTO-COLLAPSE ANIMATIONS
+   ============================================ */
+.drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+    color: #7c7c9a;
+    font-size: 1.05rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.drag-handle:hover {
+    color: #ff4d8d;
+    background: rgba(255, 77, 141, 0.14);
+}
+
+.drag-handle:active {
+    cursor: grabbing;
+    transform: scale(0.95);
+}
+
+/* Preview text vizibil doar când pasul e strâns în timpul drag-ului */
+.step-collapsed-preview {
+    display: none;
+    flex: 1;
+    font-size: 0.85rem;
+    color: #9e9eb8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 8px;
+}
+
+/* Tranziție fluidă pentru corpul pașilor și scenelor */
+.step-collapsible-body,
+.scene-collapsible-body {
+    max-height: 2000px;
+    opacity: 1;
+    transform-origin: top;
+    transition: max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.22s ease,
+                transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+}
+
+/* În timpul mutării PAȘILOR -> toți pașii se strâng automat */
+.steps-list-wrapper.is-reordering-steps .step-collapsible-body {
+    max-height: 0 !important;
+    opacity: 0 !important;
+    transform: scaleY(0.9);
+    pointer-events: none;
+}
+
+.steps-list-wrapper.is-reordering-steps .step-collapsed-preview {
+    display: block;
+}
+
+.steps-list-wrapper.is-reordering-steps .step-card {
+    padding: 10px 14px;
+    border-color: rgba(255, 77, 141, 0.28);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, padding 0.28s ease;
+}
+
+/* În timpul mutării SCENELOR -> toate scenele se strâng automat */
+.chapter-collapsible-body.is-reordering-scenes .scene-collapsible-body {
+    max-height: 0 !important;
+    opacity: 0 !important;
+    transform: scaleY(0.9);
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    pointer-events: none;
+}
+
+.chapter-collapsible-body.is-reordering-scenes .scene-card {
+    padding: 12px 16px;
+    border-color: rgba(255, 77, 141, 0.32);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, padding 0.28s ease;
+}
+
+/* Elementul care este tras în acest moment */
+.is-dragging-item {
+    opacity: 0.55;
+    transform: scale(1.015);
+    box-shadow: 0 12px 32px rgba(255, 77, 141, 0.32);
+    border-color: #ff4d8d !important;
+    z-index: 20;
+}
+
+/* Indicator vizual de plasare (linie glow roz) */
+.drop-target-above {
+    box-shadow: 0 -3px 0 0 #ff4d8d, 0 -6px 14px rgba(255, 77, 141, 0.45) !important;
+}
+
+.drop-target-below {
+    box-shadow: 0 3px 0 0 #ff4d8d, 0 6px 14px rgba(255, 77, 141, 0.45) !important;
+}
+
+/* Animație cool de desfacere după DROP */
+@keyframes fanryUnfoldBounce {
+    0% {
+        opacity: 0.45;
+        transform: translateY(-6px) scaleY(0.96);
+    }
+    70% {
+        opacity: 1;
+        transform: translateY(2px) scaleY(1.01);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+    }
+}
+
+.just-reordered .step-collapsible-body,
+.just-reordered .scene-collapsible-body {
+    animation: fanryUnfoldBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

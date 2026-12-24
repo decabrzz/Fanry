@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fanry — Студия создания и редактирования</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="fanry.webp" type="image/x-icon">
 </head>
+
 <body>
 
     <nav class="navbar" id="main-navbar"></nav>
@@ -50,7 +53,8 @@
             <div id="sec-dialog-design" class="section-box" style="display: none;">
                 <div class="scenes-top-bar" style="margin-bottom: 14px;">
                     <h2 style="margin: 0;">🎨 Оформление диалогового окна</h2>
-                    <button type="button" class="btn-del-asset close-subsec-btn" data-close-sec="sec-dialog-design" title="Скрыть">✕</button>
+                    <button type="button" class="btn-del-asset close-subsec-btn" data-close-sec="sec-dialog-design"
+                        title="Скрыть">✕</button>
                 </div>
 
                 <div class="design-grid">
@@ -89,12 +93,13 @@
                         <span class="preview-label">Предпросмотр в игре:</span>
                         <div id="live-dialog-preview" class="rc-dialog-box shape-parchment">
                             <div id="live-speaker-preview" class="rc-speaker-tag">Амелия</div>
-                            <p id="live-text-preview" class="rc-dialog-text">Твоё следующее решение изменит всю историю...</p>
+                            <p id="live-text-preview" class="rc-dialog-text">Твоё следующее решение изменит всю
+                                историю...</p>
                         </div>
                     </div>
                 </div>
             </div>
-            
+
             <!-- 1. ОСНОВНАЯ ИНФОРМАЦИЯ И ОБЛОЖКА -->
             <div id="sec-basic-info" class="section-box">
                 <h2>1. Основная информация и обложка</h2>
@@ -124,7 +129,8 @@
                     <div class="input-group">
                         <label>Обложка новеллы (отображается в библиотеке)</label>
                         <div class="asset-upload-row">
-                            <input type="text" id="story-cover-url" placeholder="Ссылка URL на картинку или загрузите с ПК...">
+                            <input type="text" id="story-cover-url"
+                                placeholder="Ссылка URL на картинку или загрузите с ПК...">
                             <label class="btn-upload-mini">
                                 📁 Файл
                                 <input type="file" accept="image/*" id="story-cover-file" hidden>
@@ -140,7 +146,8 @@
 
                 <div class="input-group" style="margin-top: 14px;">
                     <label for="story-desc">Краткое описание (Синопсис) *</label>
-                    <textarea id="story-desc" rows="2" required class="custom-textarea" placeholder="Опишите сюжет несколькими интригующими предложениями..."></textarea>
+                    <textarea id="story-desc" rows="2" required class="custom-textarea"
+                        placeholder="Опишите сюжет несколькими интригующими предложениями..."></textarea>
                 </div>
             </div>
 
@@ -150,7 +157,8 @@
                     <h2>2. Персонажи</h2>
                     <button type="button" id="add-character-btn" class="btn-secondary">+ Добавить персонажа</button>
                 </div>
-                <p class="hint-text">Загрузите персонажей с прозрачным фоном (PNG). Главный герой будет отображаться слева, остальные — справа.</p>
+                <p class="hint-text">Загрузите персонажей с прозрачным фоном (PNG). Главный герой будет отображаться
+                    слева, остальные — справа.</p>
                 <div id="characters-container" class="assets-list"></div>
             </div>
 
@@ -176,12 +184,18 @@
 
             <p id="editor-status" class="error-msg"></p>
             <div class="editor-submit-actions">
-                <button type="button" id="save-draft-btn" class="btn-secondary-draft">
-                    📝 Сохранить в черновики (без публикации)
-                </button>
-                <button type="submit" id="save-story-btn" class="btn-primary">
-                    🚀 Сохранить и опубликовать все главы
-                </button>
+                <div class="editor-submit-actions">
+                    <button type="button" id="preview-chapter-btn" class="btn-secondary-draft"
+                        style="border-color: #60a5fa; color: #93c5fd;">
+                        👁 Предпросмотр главы
+                    </button>
+                    <button type="button" id="save-draft-btn" class="btn-secondary-draft">
+                        📝 Сохранить в черновики (без публикации)
+                    </button>
+                    <button type="submit" id="save-story-btn" class="btn-primary">
+                        🚀 Сохранить и опубликовать все главы
+                    </button>
+                </div>
             </div>
         </form>
     </main>
@@ -189,4 +203,5 @@
     <script type="module" src="auth.js"></script>
     <script type="module" src="editor.js"></script>
 </body>
+
 </html>

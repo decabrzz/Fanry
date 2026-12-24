@@ -1,10 +1,14 @@
-import { db } from "./firebase-config.js";
+import { db, auth } from "./firebase-config.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const params = new URLSearchParams(window.location.search);
 const storyId = params.get("id");
+const previewMode = params.get("preview"); // "editor" | "draft" | null
+const previewChapterParam = parseInt(params.get("chapter")) || 0;
 const forceRestart = params.get("restart") === "1";
 const restartChapterParam = parseInt(params.get("restartChapter")) || 0;
+const isPreview = previewMode === "editor" || previewMode === "draft";
 
 const splashLoaderEl = document.getElementById("fanry-splash-loader");
 
@@ -186,7 +190,7 @@ function aplicaDesignNuvela(design) {
 }
 
 function salveazaProgres(capitolFinalizat = 0) {
-    if (!storyId) return;
+    if (!storyId || isPreview) return;
     const totalCap = Math.max(1, Number(storyData?.totalChapters) || 1);
     const esteTotulTerminat = capitolFinalizat >= totalCap && nextChapterSceneIdx === -1;
 
@@ -200,8 +204,8 @@ function salveazaProgres(capitolFinalizat = 0) {
 }
 
 function incarcaProgresSalvat() {
-    if (!storyId || forceRestart) {
-        localStorage.removeItem(STORAGE_KEY);
+    if (!storyId || forceRestart || isPreview) {
+        if (!isPreview && storyId) localStorage.removeItem(STORAGE_KEY);
         return { sceneIdx: 0, stepIdx: 0, completedChapters: 0, finished: false };
     }
     try {
@@ -259,6 +263,102 @@ function normalizeazaPoveste(raw) {
 async function initPlayer() {
     arataEcranIncarcare();
 
+    // 1. PREVIZUALIZARE LIVE DIN EDITOR
+    if (previewMode === "editor") {
+        try {
+            const rawPreview = localStorage.getItem("fanry_live_preview");
+            if (!rawPreview) {
+                textEl.innerText = "Нет данных для предпросмотра. Нажмите «👁 Предпросмотр главы» в редакторе.";
+                arataBaraSus();
+                ascundeEcranIncarcare(300);
+                return;
+            }
+            storyData = normalizeazaPoveste(JSON.parse(rawPreview));
+            aplicaDesignNuvela(storyData.design);
+            actualizeazaDateDrawer();
+
+            if (!storyData.scenes || storyData.scenes.length === 0) {
+                textEl.innerText = "В этом предпросмотре пока нет сцен.";
+                arataBaraSus();
+                ascundeEcranIncarcare(300);
+                return;
+            }
+
+            currentSceneIdx = 0;
+            currentStepIdx = 0;
+            esteLaFinalDeCapitol = false;
+            randeazaPasCurent();
+            ascundeEcranIncarcare(600);
+            return;
+        } catch (err) {
+            console.error(err);
+            textEl.innerText = "Ошибка загрузки предпросмотра: " + err.message;
+            arataBaraSus();
+            ascundeEcranIncarcare(300);
+            return;
+        }
+    }
+
+    // 2. CITIRE CIORNĂ DIN PROFILUL UTILIZATORULUI
+    if (previewMode === "draft" && storyId) {
+        try {
+            let activeUser = auth.currentUser;
+            if (!activeUser) {
+                await new Promise((resolve) => {
+                    const unsub = onAuthStateChanged(auth, (u) => {
+                        activeUser = u;
+                        unsub();
+                        resolve();
+                    });
+                });
+            }
+
+            if (!activeUser) {
+                textEl.innerText = "Войдите в аккаунт, чтобы читать свои черновики.";
+                arataBaraSus();
+                ascundeEcranIncarcare(300);
+                return;
+            }
+
+            const allDrafts = JSON.parse(localStorage.getItem(`fanry_drafts_${activeUser.uid}`) || "{}");
+            const draftEntry = allDrafts[storyId];
+
+            if (!draftEntry || !Array.isArray(draftEntry.draftScenes) || draftEntry.draftScenes.length === 0) {
+                textEl.innerText = "Черновик не найден или пуст.";
+                arataBaraSus();
+                ascundeEcranIncarcare(300);
+                return;
+            }
+
+            let scenesToPlay = draftEntry.draftScenes;
+            if (previewChapterParam > 0) {
+                const filtered = scenesToPlay.filter(sc => (Number(sc.chapter) || 1) === previewChapterParam);
+                if (filtered.length > 0) scenesToPlay = filtered;
+            }
+
+            storyData = normalizeazaPoveste({
+                ...draftEntry,
+                scenes: scenesToPlay
+            });
+            aplicaDesignNuvela(storyData.design);
+            actualizeazaDateDrawer();
+
+            currentSceneIdx = 0;
+            currentStepIdx = 0;
+            esteLaFinalDeCapitol = false;
+            randeazaPasCurent();
+            ascundeEcranIncarcare(600);
+            return;
+        } catch (err) {
+            console.error(err);
+            textEl.innerText = "Ошибка загрузки черновика: " + err.message;
+            arataBaraSus();
+            ascundeEcranIncarcare(300);
+            return;
+        }
+    }
+
+    // 3. MOD NORMAL (nuvelă publicată)
     if (!storyId) {
         textEl.innerText = "Отсутствует ID истории. Нажмите вверху, чтобы вернуться в библиотеку.";
         arataBaraSus();
@@ -492,14 +592,50 @@ function afiseazaEcranFinalCapitol(capitolTerminat = null, idxScenaUrmatorCapito
     endNovelAuthor.innerText = `от ${storyData.authorName || "Автора"}`;
     endChaptersCount.innerText = `${Math.min(capTrecut, totalCap)} / ${totalCap} глав`;
 
-    if (nextChapterSceneIdx !== -1) {
+    // Căutăm butonul de Главная страница și textul ajutător de preview
+    const homeBtn = chapterEndScreen.querySelector("a[href='index.html'], a[href='./index.html'], .btn-home, .end-home-btn");
+    let previewHintEl = document.getElementById("preview-end-hint");
+
+    if (previewMode === "editor") {
+        // Ascundem butonul "Главная страница"
+        if (homeBtn) homeBtn.style.display = "none";
+
+        // Transformăm butonul principal în "Повторить предпросмотр"
         btnNextChapter.style.display = "block";
-        const nrCapUrmator = Number(storyData.scenes[nextChapterSceneIdx].chapter) || (capTrecut + 1);
-        const titluCapUrmator = storyData.chapterTitles?.[nrCapUrmator] || `Глава ${nrCapUrmator}`;
-        btnNextChapter.innerText = `▶ Следующая глава (${titluCapUrmator})`;
+        btnNextChapter.innerText = "🔄 Повторить предпросмотр";
         btnNextChapter.disabled = false;
+        btnNextChapter.onclick = (e) => {
+            e.stopPropagation();
+            currentSceneIdx = 0;
+            currentStepIdx = 0;
+            esteLaFinalDeCapitol = false;
+            randeazaPasCurent();
+        };
+
+        // Adăugăm textul de întoarcere în editor dacă nu există deja
+        if (!previewHintEl) {
+            previewHintEl = document.createElement("p");
+            previewHintEl.id = "preview-end-hint";
+            previewHintEl.style.cssText = "color: #9ca3af; font-size: 0.9rem; margin-top: 12px; text-align: center;";
+            btnNextChapter.insertAdjacentElement("afterend", previewHintEl);
+        }
+        previewHintEl.innerText = "Вернитесь в редактор, чтобы применить изменения.";
+        previewHintEl.style.display = "block";
     } else {
-        btnNextChapter.style.display = "none";
+        // Comportament normal (citire din Home sau din Profil)
+        if (homeBtn) homeBtn.style.display = "";
+        if (previewHintEl) previewHintEl.style.display = "none";
+        btnNextChapter.onclick = null;
+
+        if (nextChapterSceneIdx !== -1) {
+            btnNextChapter.style.display = "block";
+            const nrCapUrmator = Number(storyData.scenes[nextChapterSceneIdx].chapter) || (capTrecut + 1);
+            const titluCapUrmator = storyData.chapterTitles?.[nrCapUrmator] || `Глава ${nrCapUrmator}`;
+            btnNextChapter.innerText = `▶ Следующая глава (${titluCapUrmator})`;
+            btnNextChapter.disabled = false;
+        } else {
+            btnNextChapter.style.display = "none";
+        }
     }
 
     chapterEndScreen.style.display = "flex";
@@ -521,7 +657,7 @@ if (btnNextChapter) {
 
 function reiaDeLaInceput() {
     arataEcranIncarcare();
-    localStorage.removeItem(STORAGE_KEY);
+    if (!isPreview && storyId) localStorage.removeItem(STORAGE_KEY);
     currentSceneIdx = 0;
     currentStepIdx = 0;
     esteLaFinalDeCapitol = false;

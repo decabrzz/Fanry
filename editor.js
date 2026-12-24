@@ -394,9 +394,17 @@ function obtineOptiuniTintaInCapitol(capObj, idStepCurent) {
 function randeazaToateCapitolele() {
     const esteIzolatPeUnSingurCapitol = isNewChapterMode || (isDraftMode && focusChapterParam > 0);
 
-    // În modul "+ Создать новую главу" sau editarea unui singur capitol din ciorne, ascundem butonul "+ Добавить главу"
     if (addChapterBtn) {
         addChapterBtn.style.display = esteIzolatPeUnSingurCapitol ? "none" : "inline-block";
+    }
+
+    if (chapters.length === 0) {
+        chaptersContainer.innerHTML = `
+            <div class="empty-chapters-placeholder">
+                <p>Главы пока не добавлены. Вы можете сохранить или опубликовать новеллу сейчас, а главы добавить позже — или нажмите <strong>«+ Добавить главу»</strong>.</p>
+            </div>
+        `;
+        return;
     }
 
     chaptersContainer.innerHTML = chapters.map((cap, cIdx) => {
@@ -451,26 +459,34 @@ function randeazaToateCapitolele() {
                     `;
                 }
 
+                const previewRaw = (st.text || "Пустой блок...").trim();
+                const previewShort = previewRaw.length > 48 ? previewRaw.slice(0, 48) + "…" : previewRaw;
+
                 return `
-                    <div class="step-card step-type-${st.type}">
+                    <div class="step-card step-type-${st.type}" data-cap="${cIdx}" data-s="${sIdx}" data-p="${pIdx}">
                         <div class="step-card-header">
+                            <span class="drag-handle step-drag-handle" title="Потяните, чтобы переместить" draggable="true">⋮⋮</span>
                             <span class="step-badge">#${pIdx + 1}</span>
                             <select class="custom-select step-type-sel" data-cap="${cIdx}" data-s="${sIdx}" data-p="${pIdx}" style="width: auto; padding: 5px 10px;">
                                 <option value="narrator" ${st.type === "narrator" ? "selected" : ""}>📖 Текст автора</option>
                                 <option value="dialog" ${st.type === "dialog" ? "selected" : ""}>💬 Реплика персонажа</option>
                                 <option value="choice" ${st.type === "choice" ? "selected" : ""}>🔀 Выбор (Развилка)</option>
                             </select>
+                            <div class="step-collapsed-preview">${previewShort}</div>
                             <button type="button" class="btn-del-asset del-step-btn" data-cap="${cIdx}" data-s="${sIdx}" data-p="${pIdx}" title="Удалить шаг">✕</button>
                         </div>
-                        ${bodyHtml}
+                        <div class="step-collapsible-body">
+                            ${bodyHtml}
+                        </div>
                     </div>
                 `;
             }).join("");
 
             return `
-            <div class="scene-card">
+            <div class="scene-card" data-cap="${cIdx}" data-s="${sIdx}">
                 <div class="scene-card-header">
                     <div class="collapse-title-group">
+                        <span class="drag-handle scene-drag-handle" title="Потяните, чтобы переместить сцену" draggable="true">⋮⋮</span>
                         <button type="button" class="chevron-toggle-btn toggle-scene-btn ${sc.collapsed ? "" : "expanded"}" data-cap="${cIdx}" data-s="${sIdx}" title="Свернуть / развернуть сцену">
                             ${CHEVRON_LEFT_SVG}
                         </button>
@@ -536,7 +552,6 @@ function randeazaToateCapitolele() {
         `;
     }).join("");
 
-    // Restaurăm valorile select-urilor de navigare (nextStepId)
     chapters.forEach((cap, cIdx) => {
         (cap.scenes || []).forEach((sc, sIdx) => {
             (sc.steps || []).forEach((st, pIdx) => {
@@ -557,7 +572,6 @@ function randeazaToateCapitolele() {
 }
 
 function ataseazaEvenimenteCapitoleSiScene() {
-    // Restrangere / Desfacere Capitol (săgețică stânga <-> jos)
     chaptersContainer.querySelectorAll(".toggle-chapter-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             const cIdx = btn.dataset.cap;
@@ -566,7 +580,6 @@ function ataseazaEvenimenteCapitoleSiScene() {
         });
     });
 
-    // Restrangere / Desfacere Scenă (săgețică stânga <-> jos)
     chaptersContainer.querySelectorAll(".toggle-scene-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             const { cap, s } = btn.dataset;
@@ -575,7 +588,6 @@ function ataseazaEvenimenteCapitoleSiScene() {
         });
     });
 
-    // Editare denumire capitol
     chaptersContainer.querySelectorAll(".chapter-name-inp").forEach(inp => {
         inp.addEventListener("input", (e) => {
             const cIdx = e.target.dataset.cap;
@@ -583,7 +595,6 @@ function ataseazaEvenimenteCapitoleSiScene() {
         });
     });
 
-    // Adăugare scenă în capitolul respectiv
     chaptersContainer.querySelectorAll(".add-scene-in-cap-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             const cIdx = btn.dataset.cap;
@@ -594,10 +605,8 @@ function ataseazaEvenimenteCapitoleSiScene() {
         });
     });
 
-    // Ștergere capitol
     chaptersContainer.querySelectorAll(".del-chapter-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-            if (chapters.length <= 1) return alert("В новелле должна быть хотя бы одна глава!");
             const cIdx = btn.dataset.cap;
             if (confirm(`Удалить «${chapters[cIdx].title}» и все её сцены?`)) {
                 chapters.splice(cIdx, 1);
@@ -606,7 +615,6 @@ function ataseazaEvenimenteCapitoleSiScene() {
         });
     });
 
-    // Evenimente pe scene
     chaptersContainer.querySelectorAll(".scene-name-inp").forEach(el => {
         el.addEventListener("input", e => {
             const { cap, s } = e.target.dataset;
@@ -634,7 +642,6 @@ function ataseazaEvenimenteCapitoleSiScene() {
         });
     });
 
-    // Evenimente pe pași (replici / alegeri)
     chaptersContainer.querySelectorAll(".add-step-btn").forEach(el => {
         el.addEventListener("click", e => {
             const { cap, s, type } = e.target.dataset;
@@ -705,6 +712,159 @@ function ataseazaEvenimenteCapitoleSiScene() {
             chapters[cap].scenes[s].steps[p].choices[c].nextStepId = e.target.value;
         });
     });
+
+    ataseazaDragAndDrop();
+}
+
+function ataseazaDragAndDrop() {
+    let dragState = null;
+
+    function clearDropIndicators() {
+        chaptersContainer.querySelectorAll(".drop-target-above, .drop-target-below").forEach(el => {
+            el.classList.remove("drop-target-above", "drop-target-below");
+        });
+    }
+
+    chaptersContainer.querySelectorAll(".step-drag-handle").forEach(handle => {
+        const card = handle.closest(".step-card");
+        const wrapper = card.closest(".steps-list-wrapper");
+
+        handle.addEventListener("dragstart", (e) => {
+            const cIdx = Number(card.dataset.cap);
+            const sIdx = Number(card.dataset.s);
+            const pIdx = Number(card.dataset.p);
+
+            dragState = { kind: "step", cIdx, sIdx, fromIdx: pIdx };
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", `step:${cIdx}:${sIdx}:${pIdx}`);
+
+            requestAnimationFrame(() => {
+                card.classList.add("is-dragging-item");
+                wrapper.classList.add("is-reordering-steps");
+            });
+        });
+
+        handle.addEventListener("dragend", () => {
+            card.classList.remove("is-dragging-item");
+            wrapper.classList.remove("is-reordering-steps");
+            clearDropIndicators();
+            dragState = null;
+        });
+    });
+
+    chaptersContainer.querySelectorAll(".step-card").forEach(card => {
+        card.addEventListener("dragover", (e) => {
+            if (!dragState || dragState.kind !== "step") return;
+            const cIdx = Number(card.dataset.cap);
+            const sIdx = Number(card.dataset.s);
+            if (cIdx !== dragState.cIdx || sIdx !== dragState.sIdx) return;
+
+            e.preventDefault();
+            clearDropIndicators();
+            const rect = card.getBoundingClientRect();
+            const isTop = e.clientY < rect.top + rect.height / 2;
+            card.classList.add(isTop ? "drop-target-above" : "drop-target-below");
+        });
+
+        card.addEventListener("drop", (e) => {
+            if (!dragState || dragState.kind !== "step") return;
+            e.preventDefault();
+
+            const cIdx = Number(card.dataset.cap);
+            const sIdx = Number(card.dataset.s);
+            let toIdx = Number(card.dataset.p);
+            const rect = card.getBoundingClientRect();
+            const insertAfter = e.clientY >= rect.top + rect.height / 2;
+
+            const stepsArr = chapters[cIdx].scenes[sIdx].steps;
+            const [moved] = stepsArr.splice(dragState.fromIdx, 1);
+
+            if (dragState.fromIdx < toIdx) toIdx--;
+            if (insertAfter) toIdx++;
+            stepsArr.splice(Math.max(0, Math.min(stepsArr.length, toIdx)), 0, moved);
+
+            clearDropIndicators();
+            dragState = null;
+
+            randeazaToateCapitolele();
+            const newWrapper = chaptersContainer.querySelectorAll(".chapter-editor-card")[cIdx]
+                ?.querySelectorAll(".scene-card")[sIdx]
+                ?.querySelector(".steps-list-wrapper");
+            if (newWrapper) {
+                newWrapper.classList.add("just-reordered");
+                setTimeout(() => newWrapper.classList.remove("just-reordered"), 450);
+            }
+        });
+    });
+
+    chaptersContainer.querySelectorAll(".scene-drag-handle").forEach(handle => {
+        const sceneCard = handle.closest(".scene-card");
+        const chapterBody = sceneCard.closest(".chapter-collapsible-body");
+
+        handle.addEventListener("dragstart", (e) => {
+            const cIdx = Number(sceneCard.dataset.cap);
+            const sIdx = Number(sceneCard.dataset.s);
+
+            const savedCollapsed = chapters[cIdx].scenes.map(sc => !!sc.collapsed);
+            dragState = { kind: "scene", cIdx, fromIdx: sIdx, savedCollapsed };
+
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", `scene:${cIdx}:${sIdx}`);
+
+            requestAnimationFrame(() => {
+                sceneCard.classList.add("is-dragging-item");
+                chapterBody.classList.add("is-reordering-scenes");
+            });
+        });
+
+        handle.addEventListener("dragend", () => {
+            sceneCard.classList.remove("is-dragging-item");
+            chapterBody.classList.remove("is-reordering-scenes");
+            clearDropIndicators();
+            dragState = null;
+        });
+    });
+
+    chaptersContainer.querySelectorAll(".scene-card").forEach(sceneCard => {
+        sceneCard.addEventListener("dragover", (e) => {
+            if (!dragState || dragState.kind !== "scene") return;
+            const cIdx = Number(sceneCard.dataset.cap);
+            if (cIdx !== dragState.cIdx) return;
+
+            e.preventDefault();
+            clearDropIndicators();
+            const rect = sceneCard.getBoundingClientRect();
+            const isTop = e.clientY < rect.top + rect.height / 2;
+            sceneCard.classList.add(isTop ? "drop-target-above" : "drop-target-below");
+        });
+
+        sceneCard.addEventListener("drop", (e) => {
+            if (!dragState || dragState.kind !== "scene") return;
+            e.preventDefault();
+
+            const cIdx = Number(sceneCard.dataset.cap);
+            let toIdx = Number(sceneCard.dataset.s);
+            const rect = sceneCard.getBoundingClientRect();
+            const insertAfter = e.clientY >= rect.top + rect.height / 2;
+
+            const scenesArr = chapters[cIdx].scenes;
+            const [moved] = scenesArr.splice(dragState.fromIdx, 1);
+            if (dragState.fromIdx < toIdx) toIdx--;
+            if (insertAfter) toIdx++;
+            scenesArr.splice(Math.max(0, Math.min(scenesArr.length, toIdx)), 0, moved);
+
+            clearDropIndicators();
+            dragState = null;
+
+            randeazaToateCapitolele();
+            const newChapterBody = chaptersContainer.querySelectorAll(".chapter-editor-card")[cIdx]
+                ?.querySelector(".chapter-collapsible-body");
+            if (newChapterBody) {
+                newChapterBody.classList.add("just-reordered");
+                setTimeout(() => newChapterBody.classList.remove("just-reordered"), 480);
+            }
+        });
+    });
 }
 
 function getDraftsStorageKey(uid) {
@@ -772,9 +932,10 @@ onAuthStateChanged(auth, async (user) => {
             { id: "bg_default_1", name: "Ночное небо", image: "linear-gradient(180deg, #1e1b4b, #311042)" },
             { id: "bg_default_2", name: "Багровый закат", image: "linear-gradient(180deg, #450a0a, #7c2d12)" }
         ];
+        chapters = [];
         randeazaListaPersonaje();
         randeazaListaFundaluri();
-        adaugaCapitolNou(1, "Глава 1");
+        randeazaToateCapitolele();
     }
     actualizeazaPreviewDesign();
 });
@@ -854,7 +1015,6 @@ async function incarcaPovesteExistenta(id) {
             };
         });
 
-        // Grupăm scenele pe capitole (Ierarhia Capitol -> Scene)
         const groupedMap = {};
         normalizedScenes.forEach(sc => {
             const capNum = Math.max(1, Number(sc.chapter) || 1);
@@ -873,7 +1033,6 @@ async function incarcaPovesteExistenta(id) {
             }));
 
         if (isNewChapterMode) {
-            // Izolăm COMPLET doar capitolul nou; celelalte capitole vechi nu se afișează deloc!
             hiddenExistingChapters = allExistingChaptersList;
             hiddenExistingChapterTitles = allChapterTitles;
 
@@ -889,7 +1048,6 @@ async function incarcaPovesteExistenta(id) {
                 scenes: [creeazaScenaGoala(nextCapNumber, 1)]
             }];
         } else if (isDraftMode && focusChapterParam > 0) {
-            // Izolăm COMPLET doar capitolul selectat din ciorne
             hiddenExistingChapters = allExistingChaptersList.filter(c => c.number !== focusChapterParam);
             hiddenExistingChapterTitles = allChapterTitles;
 
@@ -901,17 +1059,9 @@ async function incarcaPovesteExistenta(id) {
                 scenes: [creeazaScenaGoala(focusChapterParam, 1)]
             }];
         } else {
-            // Editare completă a nuvelei -> arătăm toate capitolele
             hiddenExistingChapters = [];
             hiddenExistingChapterTitles = {};
-            chapters = allExistingChaptersList.length > 0
-                ? allExistingChaptersList
-                : [{
-                    number: 1,
-                    title: allChapterTitles[1] || "Глава 1",
-                    collapsed: false,
-                    scenes: [creeazaScenaGoala(1, 1)]
-                }];
+            chapters = allExistingChaptersList;
         }
 
         randeazaListaPersonaje();
@@ -1133,3 +1283,106 @@ document.getElementById("story-form").addEventListener("submit", async (e) => {
         saveBtn.innerText = "🚀 Сохранить и опубликовать все главы";
     }
 });
+
+// ==========================================
+// 👁 ПРЕДПРОСМОТР ГЛАВЫ ИЗ РЕДАКТОРА
+// ==========================================
+function setupPreviewButton() {
+    const previewBtn = document.getElementById("preview-chapter-btn");
+    if (!previewBtn) return;
+
+    previewBtn.addEventListener("click", () => {
+        const title = document.getElementById("story-title").value.trim() || "Предпросмотр новеллы";
+        const genre = document.getElementById("story-genre").value;
+        const description = document.getElementById("story-desc").value.trim();
+
+        const { flatScenes, titlesMap } = flattenChaptersToScenes(chapters);
+
+        if (flatScenes.length === 0) {
+            alert("Добавьте хотя бы одну главу и сцену, чтобы открыть предпросмотр.");
+            return;
+        }
+
+        const previewPayload = {
+            id: editStoryId || "live_preview",
+            title,
+            genre,
+            description,
+            coverImage: coverImageData,
+            design,
+            characters,
+            backgrounds,
+            chapterTitles: titlesMap,
+            scenes: flatScenes,
+            totalChapters: Math.max(1, ...Object.keys(titlesMap).map(Number)),
+            authorName: currentUser?.displayName || currentUser?.email?.split("@")[0] || "Автор"
+        };
+
+        try {
+            localStorage.setItem("fanry_live_preview", JSON.stringify(previewPayload));
+            window.open("player.html?preview=editor", "_blank");
+        } catch (err) {
+            console.error(err);
+            alert("Не удалось открыть предпросмотр (возможно, изображения слишком большие): " + err.message);
+        }
+    });
+}
+
+setupPreviewButton();
+
+// ==========================================
+// 💾 АВТОСОХРАНЕНИЕ В ЧЕРНОВИК
+// ==========================================
+let autoSaveTimer = null;
+
+function salveazaAutomatInCiorna() {
+    if (!currentUser) return;
+
+    const draftStoryId = editStoryId || "unsaved_new_story";
+    const { flatScenes, titlesMap } = flattenChaptersToScenes(chapters);
+    const title = document.getElementById("story-title")?.value.trim() || "Без названия";
+    const genre = document.getElementById("story-genre")?.value || "Romantism";
+    const description = document.getElementById("story-desc")?.value.trim() || "";
+
+    const storageKey = `fanry_drafts_${currentUser.uid}`;
+    let allDrafts = {};
+    try {
+        allDrafts = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    } catch {
+        allDrafts = {};
+    }
+
+    allDrafts[draftStoryId] = {
+        ...(allDrafts[draftStoryId] || {}),
+        id: draftStoryId,
+        title,
+        genre,
+        description,
+        coverImage: coverImageData,
+        design,
+        characters,
+        backgrounds,
+        chapterTitles: titlesMap,
+        draftScenes: flatScenes,
+        totalChapters: Math.max(1, ...Object.keys(titlesMap).map(Number)),
+        updatedAt: Date.now()
+    };
+
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(allDrafts));
+    } catch (err) {
+        console.warn("Autosave warning (возможно, превышен лимит памяти):", err);
+    }
+}
+
+function declanseazaAutosave() {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+        salveazaAutomatInCiorna();
+    }, 1500);
+}
+
+// Ascultăm orice tastare sau schimbare din editor
+const editorFormEl = document.getElementById("story-editor-form") || document.body;
+editorFormEl.addEventListener("input", declanseazaAutosave);
+editorFormEl.addEventListener("change", declanseazaAutosave);
