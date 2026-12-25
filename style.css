@@ -3769,3 +3769,66 @@ body:not(.player-fullscreen-body) {
         grid-template-columns: 1fr !important;
     }
 }
+
+
+/* 1. Ecranul reader-ului: taie elegant părțile personajului care ies în afara marginii */
+#reader-screen {
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+/* 2. Scena personajului: lipită fix de jos, complet independentă de dimensiunea textului */
+#reader-char-stage {
+    position: absolute !important;
+    bottom: 0 !important;
+    top: auto !important;
+    height: 82% !important; /* înălțime fixă, nu se mai modifică de la text */
+    width: auto !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+    transition: left 0.25s ease, right 0.25s ease;
+}
+
+#reader-char-img {
+    height: 100% !important;
+    max-height: 100% !important;
+    width: auto !important;
+    object-fit: contain !important;
+    object-position: bottom center !important;
+    display: block;
+}
+
+/* Protagonist -> în stânga, ieșit ușor în afara ecranului */
+#reader-char-stage.char-left {
+    left: -12% !important;
+    right: auto !important;
+    justify-content: flex-start !important;
+}
+
+/* Alt personaj -> în dreapta, ieșit ușor în afara ecranului */
+#reader-char-stage.char-right {
+    right: -12% !important;
+    left: auto !important;
+    justify-content: flex-end !important;
+}
+
+/* 3. Caseta de dialog: ancorată de TOP (crește în jos pe măsură ce adaugi text) */
+#reader-dialog-box {
+    position: absolute !important;
+    top: 66% !important;      /* marginea de sus rămâne fixă */
+    bottom: auto !important;  /* nu mai crește în sus */
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: calc(100% - 32px) !important;
+    max-width: 680px !important;
+    z-index: 5 !important;
+    margin: 0 !important;
+}
+
+/* Pentru narator (poți ajusta dacă vrei să stea mai centrat) */
+#reader-dialog-box.narrator-center-mode {
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+}
