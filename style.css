@@ -3711,3 +3711,22 @@ body:not(.player-fullscreen-body) {
 .just-reordered .scene-collapsible-body {
     animation: fanryUnfoldBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+.chapter-editor-card,
+.chapter-collapsible-body,
+.scene-card,
+.scene-collapsible-body,
+.steps-list-wrapper,
+.step-card {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+.chapter-collapsible-body,
+.scene-collapsible-body,
+.steps-list-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
