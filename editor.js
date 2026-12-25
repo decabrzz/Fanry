@@ -100,7 +100,11 @@ function traduceGen(genRaw) {
     return map[genRaw] || genRaw || "Романтика";
 }
 
-function proceseazaImagineLocal(file, maxWidth = 720, pastreazaTransparenta = false) {
+// ==========================================
+// 🗜 COMPRESIE AUTOMATĂ IMAGINI (WebP / JPEG / PNG)
+// Păstrează documentul Firestore sub limita de 1 MB
+// ==========================================
+function proceseazaImagineLocal(file, maxWidth = 720, pastreazaTransparenta = false, quality = 0.72) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -118,10 +122,18 @@ function proceseazaImagineLocal(file, maxWidth = 720, pastreazaTransparenta = fa
                 const ctx = canvas.getContext("2d");
                 ctx.drawImage(img, 0, 0, w, h);
 
+                // WebP suportă și transparență și comprimă de ~3-5 ori mai bine decât PNG
+                let webpUrl = canvas.toDataURL("image/webp", quality);
+                if (webpUrl.startsWith("data:image/webp")) {
+                    resolve(webpUrl);
+                    return;
+                }
+
+                // Fallback dacă browserul nu suportă WebP
                 if (pastreazaTransparenta) {
                     resolve(canvas.toDataURL("image/png"));
                 } else {
-                    resolve(canvas.toDataURL("image/jpeg", 0.8));
+                    resolve(canvas.toDataURL("image/jpeg", quality));
                 }
             };
             img.onerror = reject;
@@ -158,9 +170,10 @@ coverUrlInput.addEventListener("input", (e) => actualizeazaPreviewCoperta(e.targ
 coverFileInput.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const dataUrl = await proceseazaImagineLocal(file, 720, false);
+    const dataUrl = await proceseazaImagineLocal(file, 700, false, 0.72);
     coverUrlInput.value = "";
     actualizeazaPreviewCoperta(dataUrl);
+    declanseazaAutosave();
 });
 
 const boxColorInput = document.getElementById("design-box-color");
@@ -193,6 +206,7 @@ document.querySelectorAll(".shape-btn").forEach(btn => {
         btn.classList.add("active");
         design.shape = btn.dataset.shape;
         actualizeazaPreviewDesign();
+        declanseazaAutosave();
     });
 });
 
@@ -240,8 +254,9 @@ function randeazaListaPersonaje() {
             const file = e.target.files[0];
             if (!file) return;
             const idx = e.target.dataset.idx;
-            characters[idx].image = await proceseazaImagineLocal(file, 450, true);
+            characters[idx].image = await proceseazaImagineLocal(file, 450, true, 0.7);
             randeazaListaPersonaje();
+            declanseazaAutosave();
         });
     });
 
@@ -250,6 +265,7 @@ function randeazaListaPersonaje() {
             characters.splice(btn.dataset.idx, 1);
             randeazaListaPersonaje();
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
 }
@@ -291,8 +307,9 @@ function randeazaListaFundaluri() {
             const file = e.target.files[0];
             if (!file) return;
             const idx = e.target.dataset.idx;
-            backgrounds[idx].image = await proceseazaImagineLocal(file, 720, false);
+            backgrounds[idx].image = await proceseazaImagineLocal(file, 720, false, 0.72);
             randeazaListaFundaluri();
+            declanseazaAutosave();
         });
     });
 
@@ -301,6 +318,7 @@ function randeazaListaFundaluri() {
             backgrounds.splice(btn.dataset.idx, 1);
             randeazaListaFundaluri();
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
 }
@@ -309,6 +327,7 @@ document.getElementById("add-character-btn").addEventListener("click", () => {
     characters.push({ id: `char_${Date.now()}`, name: `Персонаж ${characters.length + 1}`, image: "" });
     randeazaListaPersonaje();
     randeazaToateCapitolele();
+    declanseazaAutosave();
 });
 
 document.getElementById("add-background-btn").addEventListener("click", () => {
@@ -319,6 +338,7 @@ document.getElementById("add-background-btn").addEventListener("click", () => {
     });
     randeazaListaFundaluri();
     randeazaToateCapitolele();
+    declanseazaAutosave();
 });
 
 // ==========================================
@@ -370,6 +390,7 @@ function adaugaCapitolNou(chapterNum = null, customTitle = null) {
         scenes: [creeazaScenaGoala(nextNum, 1)]
     });
     randeazaToateCapitolele();
+    declanseazaAutosave();
 }
 
 if (addChapterBtn) {
@@ -602,6 +623,7 @@ function ataseazaEvenimenteCapitoleSiScene() {
             capObj.collapsed = false;
             capObj.scenes.push(creeazaScenaGoala(capObj.number, capObj.scenes.length + 1));
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
 
@@ -611,6 +633,7 @@ function ataseazaEvenimenteCapitoleSiScene() {
             if (confirm(`Удалить «${chapters[cIdx].title}» и все её сцены?`)) {
                 chapters.splice(cIdx, 1);
                 randeazaToateCapitolele();
+                declanseazaAutosave();
             }
         });
     });
@@ -639,6 +662,7 @@ function ataseazaEvenimenteCapitoleSiScene() {
             if (chapters[cap].scenes.length <= 1) return alert("В главе должна быть хотя бы одна сцена!");
             chapters[cap].scenes.splice(s, 1);
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
 
@@ -647,6 +671,7 @@ function ataseazaEvenimenteCapitoleSiScene() {
             const { cap, s, type } = e.target.dataset;
             chapters[cap].scenes[s].steps.push(creeazaPasGol(type));
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
     chaptersContainer.querySelectorAll(".del-step-btn").forEach(el => {
@@ -654,6 +679,7 @@ function ataseazaEvenimenteCapitoleSiScene() {
             const { cap, s, p } = e.target.dataset;
             chapters[cap].scenes[s].steps.splice(p, 1);
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
     chaptersContainer.querySelectorAll(".step-type-sel").forEach(el => {
@@ -691,6 +717,7 @@ function ataseazaEvenimenteCapitoleSiScene() {
             const { cap, s, p } = e.target.dataset;
             chapters[cap].scenes[s].steps[p].choices.push({ text: "Новый вариант", nextStepId: "" });
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
     chaptersContainer.querySelectorAll(".del-ch-btn").forEach(el => {
@@ -698,6 +725,7 @@ function ataseazaEvenimenteCapitoleSiScene() {
             const { cap, s, p, c } = e.target.dataset;
             chapters[cap].scenes[s].steps[p].choices.splice(c, 1);
             randeazaToateCapitolele();
+            declanseazaAutosave();
         });
     });
     chaptersContainer.querySelectorAll(".ch-text-inp").forEach(el => {
@@ -787,6 +815,7 @@ function ataseazaDragAndDrop() {
             dragState = null;
 
             randeazaToateCapitolele();
+            declanseazaAutosave();
             const newWrapper = chaptersContainer.querySelectorAll(".chapter-editor-card")[cIdx]
                 ?.querySelectorAll(".scene-card")[sIdx]
                 ?.querySelector(".steps-list-wrapper");
@@ -857,6 +886,7 @@ function ataseazaDragAndDrop() {
             dragState = null;
 
             randeazaToateCapitolele();
+            declanseazaAutosave();
             const newChapterBody = chaptersContainer.querySelectorAll(".chapter-editor-card")[cIdx]
                 ?.querySelector(".chapter-collapsible-body");
             if (newChapterBody) {
@@ -1135,7 +1165,6 @@ document.getElementById("save-draft-btn").addEventListener("click", async () => 
         const { flatScenes: editedFlatScenes, titlesMap: editedTitlesMap } = flattenChaptersToScenes(chapters);
         const editedChapterNums = new Set(chapters.map(c => Number(c.number) || 1));
 
-        // Păstrăm eventualele alte capitole care erau deja în ciorne și nu au fost atinse acum
         let preservedOtherDraftScenes = [];
         Object.keys(existingDraftsMap).forEach(capKey => {
             const capNum = Number(capKey);
@@ -1144,7 +1173,6 @@ document.getElementById("save-draft-btn").addEventListener("click", async () => 
             }
         });
 
-        // Determinăm capitolele modificate/nepublicate din editorul curent
         const publishedJsonByChapter = {};
         publishedScenes.forEach(sc => {
             const cap = Math.max(1, Number(sc.chapter) || 1);
@@ -1225,7 +1253,6 @@ document.getElementById("story-form").addEventListener("submit", async (e) => {
     saveBtn.innerText = "Публикация...";
     statusEl.innerText = "";
 
-    // Combinăm capitolele ascunse (dacă eram în modul capitol nou/izolat) cu capitolele din editor
     const allChaptersToPublish = [...hiddenExistingChapters, ...chapters].sort(
         (a, b) => (Number(a.number) || 1) - (Number(b.number) || 1)
     );
@@ -1257,7 +1284,6 @@ document.getElementById("story-form").addEventListener("submit", async (e) => {
                 updatedAt: serverTimestamp()
             });
 
-            // Curățăm din ciorne doar capitolele care tocmai au fost publicate
             const publishedNowNums = new Set(chapters.map(c => Number(c.number) || 1));
             const allDrafts = getAllUserDrafts(currentUser.uid);
             if (allDrafts[editStoryId] && Array.isArray(allDrafts[editStoryId].draftScenes)) {
@@ -1382,7 +1408,6 @@ function declanseazaAutosave() {
     }, 1500);
 }
 
-// Ascultăm orice tastare sau schimbare din editor
-const editorFormEl = document.getElementById("story-editor-form") || document.body;
+const editorFormEl = document.getElementById("story-form") || document.body;
 editorFormEl.addEventListener("input", declanseazaAutosave);
 editorFormEl.addEventListener("change", declanseazaAutosave);
