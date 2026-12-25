@@ -3730,3 +3730,42 @@ body:not(.player-fullscreen-body) {
     flex-direction: column;
     gap: 12px;
 }
+
+/* 1. Forțăm cele 2 coloane să fie egale (50% / 50%) indiferent cât de lung e textul */
+.dashboard-grid,
+.dashboard-sections,
+.stories-grid-layout {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+    align-items: start;
+}
+
+/* 2. Permite coloanelor și cardurilor să se micșoreze corect în interiorul gridului */
+.dashboard-column,
+.dashboard-section,
+.draft-novel-card,
+.draft-novel-header,
+.draft-novel-meta {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* 3. Descrierea din ciorne trece frumos pe 1-2 rânduri cu "..." în loc să lărgească pagina */
+.draft-short-desc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    display: block;
+}
+
+/* 4. Pe ecrane mici (telefon), le punem una sub alta */
+@media (max-width: 900px) {
+    .dashboard-grid,
+    .dashboard-sections,
+    .stories-grid-layout {
+        grid-template-columns: 1fr !important;
+    }
+}
