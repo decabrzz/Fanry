@@ -3832,3 +3832,42 @@ body:not(.player-fullscreen-body) {
     top: 50% !important;
     transform: translate(-50%, -50%) !important;
 }
+
+/* Scena personajului: mai mare, lipit de jos */
+#reader-char-stage {
+    position: absolute !important;
+    bottom: -4% !important;    /* îl coboară puțin ca picioarele/marginea să nu se vadă */
+    top: auto !important;
+    height: 105% !important;   /* mărește personajul (poți pune și 110% sau 115%) */
+    width: auto !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+    transition: left 0.25s ease, right 0.25s ease;
+}
+
+#reader-char-img {
+    height: 100% !important;
+    max-height: none !important; /* eliminăm orice limită veche */
+    width: auto !important;
+    object-fit: contain !important;
+    object-position: bottom center !important;
+    transform: scale(1.15) !important;       /* zoom suplimentar pe personaj */
+    transform-origin: bottom center !important; /* zoom-ul se face de jos în sus */
+    display: block;
+}
+
+/* Protagonist -> în stânga, ieșit în afara marginii */
+#reader-char-stage.char-left {
+    left: -18% !important;
+    right: auto !important;
+    justify-content: flex-start !important;
+}
+
+/* Alt personaj -> în dreapta, ieșit în afara marginii */
+#reader-char-stage.char-right {
+    right: -18% !important;
+    left: auto !important;
+    justify-content: flex-end !important;
+}
